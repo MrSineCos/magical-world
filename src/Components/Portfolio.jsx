@@ -32,6 +32,74 @@ import roomBanner from "../images/banner3.png";
 const coverImageAltText = "an enchanted desk with books, a laptop and glowing magic";
 
 /**
+ * Decorative butterflies shown in the sunlit meadow clearing in light mode.
+ * Purely visual — visibility fades out smoothly in dark mode via CSS.
+ */
+const BUTTERFLIES = [
+  { id: 1, top: "24%", left: "10%", size: 22, color: "#ffd97d", accent: "#fff4c9", duration: 15, delay: -2, flap: 0.34, variant: "a" },
+  { id: 2, top: "58%", left: "16%", size: 18, color: "#a8d8ff", accent: "#e8f5ff", duration: 18, delay: -7, flap: 0.28, variant: "b" },
+  { id: 3, top: "36%", left: "74%", size: 20, color: "#e5c1ff", accent: "#f6ecff", duration: 16, delay: -11, flap: 0.32, variant: "b" },
+  { id: 4, top: "68%", left: "68%", size: 17, color: "#ffb8c6", accent: "#ffe8ed", duration: 19, delay: -5, flap: 0.3, variant: "a" },
+  { id: 5, top: "18%", left: "62%", size: 15, color: "#fff1a8", accent: "#ffffff", duration: 14, delay: -9, flap: 0.26, variant: "a" },
+  { id: 6, top: "78%", left: "26%", size: 16, color: "#b6f2d8", accent: "#edfff7", duration: 20, delay: -14, flap: 0.36, variant: "b" },
+];
+
+const ButterflyIcon = ({ color, accent }) => (
+  <svg
+    className="butterfly__svg"
+    viewBox="0 0 40 32"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <g className="butterfly__wing butterfly__wing--left">
+      <path
+        d="M19 15C15 5 4 3 3 10C2 15 9 18 19 17Z"
+        fill={color}
+        stroke="rgba(60,45,30,0.28)"
+        strokeWidth="0.9"
+      />
+      <path
+        d="M19 17C12 18 6 22 9 27C12 31 18 25 19 18Z"
+        fill={color}
+        stroke="rgba(60,45,30,0.24)"
+        strokeWidth="0.8"
+      />
+      <ellipse cx="10.5" cy="11.5" rx="3.5" ry="2.2" transform="rotate(-18 10.5 11.5)" fill={accent} opacity="0.7" />
+      <circle cx="12.5" cy="23" r="1.8" fill={accent} opacity="0.65" />
+    </g>
+    <g className="butterfly__wing butterfly__wing--right">
+      <path
+        d="M21 15C25 5 36 3 37 10C38 15 31 18 21 17Z"
+        fill={color}
+        stroke="rgba(60,45,30,0.28)"
+        strokeWidth="0.9"
+      />
+      <path
+        d="M21 17C28 18 34 22 31 27C28 31 22 25 21 18Z"
+        fill={color}
+        stroke="rgba(60,45,30,0.24)"
+        strokeWidth="0.8"
+      />
+      <ellipse cx="29.5" cy="11.5" rx="3.5" ry="2.2" transform="rotate(18 29.5 11.5)" fill={accent} opacity="0.7" />
+      <circle cx="27.5" cy="23" r="1.8" fill={accent} opacity="0.65" />
+    </g>
+    <path
+      d="M20 12.5L20 22"
+      stroke="rgba(55,40,28,0.65)"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
+    <path
+      d="M19.5 12.5C18.5 9.8 17.5 8.8 16.5 8.5M20.5 12.5C21.5 9.8 22.5 8.8 23.5 8.5"
+      stroke="rgba(55,40,28,0.55)"
+      strokeWidth="0.8"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+/**
  * Forest backdrop for the whole section: the book rests in a grassy clearing.
  * A sunlit clearing in light mode and a moonlit, firefly-lit one in dark mode.
  */
@@ -250,8 +318,29 @@ const Portfolio = () => {
           style={{ opacity: isDark ? 1 : 0 }}
         />
       </div>
+      <div className="butterflies-layer" aria-hidden="true">
+        {BUTTERFLIES.map((b) => (
+          <div
+            key={b.id}
+            className={`butterfly butterfly--${b.variant}`}
+            style={{
+              top: b.top,
+              left: b.left,
+              width: `${b.size}px`,
+              height: `${b.size * 0.8}px`,
+              animationDuration: `${b.duration}s`,
+              animationDelay: `${b.delay}s`,
+              "--flap-duration": `${b.flap}s`,
+            }}
+          >
+            <div className="butterfly__body">
+              <ButterflyIcon color={b.color} accent={b.accent} />
+            </div>
+          </div>
+        ))}
+      </div>
       <Reveal>
-        <h2 className="section-title">Portfolio</h2>
+        <h2 className="section-title">Project</h2>
       </Reveal>
 
       <Reveal>

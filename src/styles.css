@@ -642,10 +642,149 @@ a:hover {
   pointer-events: none;
 }
 
+/* Daytime butterflies fluttering around the sunlit clearing */
+.butterflies-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.8s ease;
+}
+
+[data-theme="dark"] .butterflies-layer {
+  opacity: 0;
+}
+
+.butterfly {
+  position: absolute;
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.butterfly--a {
+  animation-name: butterfly-fly-a;
+}
+
+.butterfly--b {
+  animation-name: butterfly-fly-b;
+}
+
+.butterfly__body {
+  width: 100%;
+  height: 100%;
+  perspective: 120px;
+  filter: drop-shadow(0 2px 3px rgba(60, 45, 20, 0.22));
+}
+
+.butterfly__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.butterfly__wing {
+  transform-box: view-box;
+  transform-origin: 20px 16px;
+  animation: butterfly-flap var(--flap-duration, 0.32s) ease-in-out infinite alternate;
+}
+
+.butterfly__wing--right {
+  animation-name: butterfly-flap-right;
+}
+
+@keyframes butterfly-flap {
+  0% {
+    transform: rotateY(10deg);
+  }
+  100% {
+    transform: rotateY(68deg);
+  }
+}
+
+@keyframes butterfly-flap-right {
+  0% {
+    transform: rotateY(-10deg);
+  }
+  100% {
+    transform: rotateY(-68deg);
+  }
+}
+
+@keyframes butterfly-fly-a {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+  }
+  18% {
+    transform: translate3d(58px, -26px, 0) rotate(-6deg);
+  }
+  36% {
+    transform: translate3d(118px, 12px, 0) rotate(10deg);
+  }
+  49% {
+    transform: translate3d(155px, -18px, 0) rotate(-4deg);
+  }
+  52% {
+    transform: translate3d(152px, -16px, 0) rotate(6deg) scaleX(-1);
+  }
+  70% {
+    transform: translate3d(92px, -38px, 0) rotate(-8deg) scaleX(-1);
+  }
+  88% {
+    transform: translate3d(34px, 14px, 0) rotate(10deg) scaleX(-1);
+  }
+  98% {
+    transform: translate3d(2px, 2px, 0) rotate(4deg) scaleX(-1);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(8deg);
+  }
+}
+
+@keyframes butterfly-fly-b {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-6deg) scaleX(-1);
+  }
+  20% {
+    transform: translate3d(-64px, -22px, 0) rotate(8deg) scaleX(-1);
+  }
+  38% {
+    transform: translate3d(-124px, 18px, 0) rotate(-10deg) scaleX(-1);
+  }
+  49% {
+    transform: translate3d(-162px, -10px, 0) rotate(5deg) scaleX(-1);
+  }
+  52% {
+    transform: translate3d(-158px, -12px, 0) rotate(-4deg);
+  }
+  72% {
+    transform: translate3d(-96px, -34px, 0) rotate(9deg);
+  }
+  90% {
+    transform: translate3d(-32px, 16px, 0) rotate(-8deg);
+  }
+  98% {
+    transform: translate3d(-2px, 2px, 0) rotate(-4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg) scaleX(-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly,
+  .butterfly__wing {
+    animation: none;
+  }
+}
+
 #portfolio h2,
 .book-stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .book-stage {

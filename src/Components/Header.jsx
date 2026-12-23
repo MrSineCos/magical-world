@@ -12,7 +12,7 @@ const navLinks = [
   { href: "#home", label: "Home" },
   { href: "#about", label: "About" },
   { href: "#education", label: "Education" },
-  { href: "#portfolio", label: "Portfolio" },
+  { href: "#portfolio", label: "Project" },
   { href: "#footer", label: "Contact" },
   { href: "#sangtao", label: "Creations" }, // Added new section
 ];
