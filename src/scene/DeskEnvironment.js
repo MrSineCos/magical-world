@@ -10,6 +10,7 @@
  */
 
 import * as THREE from "three";
+import posterImageUrl from "../images/poster.png";
 import {
   createWoodTexture,
   createWallTexture,
@@ -82,6 +83,7 @@ export class DeskEnvironment {
     this.buildDesk();
     this.buildLamp();
     this.buildLeftWallShelf();
+    this.buildRightWallPoster();
     this.buildAIScreen(aiData);
     this.buildContactStand(profile);
     this.buildDecorProps();
@@ -97,9 +99,9 @@ export class DeskEnvironment {
       metalness: 0.02,
     });
 
-    // Back wall (z = -1.02)
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.2, 0.1), wallMat);
-    backWall.position.set(0.75, 0.85, -1.07);
+    // Back wall (z = -1.02), spanning cleanly from left wall (x = -1.67) to right wall (x = 2.15)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.82, 3.2, 0.1), wallMat);
+    backWall.position.set(0.24, 0.85, -1.07);
     backWall.receiveShadow = true;
     this.group.add(backWall);
 
@@ -109,7 +111,13 @@ export class DeskEnvironment {
     leftWall.receiveShadow = true;
     this.group.add(leftWall);
 
-    // Corner trim molding to emphasize the architectural corner seam
+    // Right wall (x = 2.10) enclosing the studio room on the right
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.2, 4.0), wallMat);
+    rightWall.position.set(2.15, 0.85, 0.9);
+    rightWall.receiveShadow = true;
+    this.group.add(rightWall);
+
+    // Corner trim moldings to emphasize the architectural corner seams
     const trimMat = new THREE.MeshStandardMaterial({
       color: "#221d1a",
       roughness: 0.78,
@@ -118,6 +126,10 @@ export class DeskEnvironment {
     const cornerSeam = new THREE.Mesh(new THREE.BoxGeometry(0.035, 3.2, 0.035), trimMat);
     cornerSeam.position.set(-1.615, 0.85, -1.015);
     this.group.add(cornerSeam);
+
+    const cornerSeamRight = new THREE.Mesh(new THREE.BoxGeometry(0.035, 3.2, 0.035), trimMat);
+    cornerSeamRight.position.set(2.095, 0.85, -1.015);
+    this.group.add(cornerSeamRight);
 
     // Floor below desk
     const floorTex = createWoodTexture({
@@ -136,14 +148,18 @@ export class DeskEnvironment {
     floor.receiveShadow = true;
     this.group.add(floor);
 
-    // Subtle warm baseboard
-    const baseboardBack = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.12, 0.04), trimMat);
-    baseboardBack.position.set(0.75, -0.72, -1.0);
+    // Subtle warm baseboards
+    const baseboardBack = new THREE.Mesh(new THREE.BoxGeometry(3.82, 0.12, 0.04), trimMat);
+    baseboardBack.position.set(0.24, -0.72, -1.0);
     this.group.add(baseboardBack);
 
     const baseboardLeft = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 4.0), trimMat);
     baseboardLeft.position.set(-1.6, -0.72, 0.9);
     this.group.add(baseboardLeft);
+
+    const baseboardRight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 4.0), trimMat);
+    baseboardRight.position.set(2.08, -0.72, 0.9);
+    this.group.add(baseboardRight);
 
     // Subtle ambient LED wall strip behind the back edge of the desk
     this.deskGlowStrip = new THREE.Mesh(
@@ -407,6 +423,142 @@ export class DeskEnvironment {
     shelfGroup.add(ledCube);
 
     this.group.add(shelfGroup);
+  }
+
+  buildRightWallPoster() {
+    const posterGroup = new THREE.Group();
+    // Flush against the inner face of the right wall (x = 2.10), facing into the room (-X)
+    posterGroup.position.set(2.095, 0.92, 0.08);
+    posterGroup.rotation.y = -Math.PI / 2;
+
+    // Exact 2:1 aspect ratio matching src/images/poster.png (3000 x 1500)
+    const artW = 1.56;
+    const artH = 0.78;
+    const matW = 1.60;
+    const matH = 0.82;
+    const railThick = 0.026;
+    const railDepth = 0.032;
+    const outerW = matW + railThick * 2;
+    const outerH = matH + railThick * 2;
+
+    // Frame backing board
+    const backing = new THREE.Mesh(
+      new THREE.BoxGeometry(outerW - 0.008, outerH - 0.008, 0.01),
+      new THREE.MeshStandardMaterial({ color: "#141312", roughness: 0.88 })
+    );
+    backing.position.z = 0.005;
+    backing.castShadow = true;
+    posterGroup.add(backing);
+
+    // Subtle inner gallery mat border
+    const innerMat = new THREE.Mesh(
+      new THREE.PlaneGeometry(matW, matH),
+      new THREE.MeshStandardMaterial({ color: "#dfd8cb", roughness: 0.92, metalness: 0.02 })
+    );
+    innerMat.position.z = 0.012;
+    posterGroup.add(innerMat);
+
+    // Load poster.png with sRGB color space and high anisotropy for crisp oblique viewing
+    const loader = new THREE.TextureLoader();
+    this.posterTexture = loader.load(posterImageUrl);
+    this.posterTexture.colorSpace = THREE.SRGBColorSpace;
+    this.posterTexture.anisotropy = this.maxAnisotropy;
+    this.posterTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.posterTexture.generateMipmaps = true;
+
+    const artwork = new THREE.Mesh(
+      new THREE.PlaneGeometry(artW, artH),
+      new THREE.MeshStandardMaterial({
+        map: this.posterTexture,
+        emissive: "#ffffff",
+        emissiveMap: this.posterTexture,
+        emissiveIntensity: 0.14,
+        roughness: 0.68,
+        metalness: 0.04,
+      })
+    );
+    artwork.position.z = 0.015;
+    posterGroup.add(artwork);
+
+    // 4-piece dark matte gallery frame rails
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: "#1c1b1a",
+      roughness: 0.42,
+      metalness: 0.35,
+    });
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, railThick, railDepth), frameMat);
+    topRail.position.set(0, (matH + railThick) / 2, railDepth / 2);
+    topRail.castShadow = true;
+    posterGroup.add(topRail);
+
+    const bottomRail = new THREE.Mesh(
+      new THREE.BoxGeometry(outerW, railThick, railDepth),
+      frameMat
+    );
+    bottomRail.position.set(0, -(matH + railThick) / 2, railDepth / 2);
+    bottomRail.castShadow = true;
+    posterGroup.add(bottomRail);
+
+    const leftRail = new THREE.Mesh(new THREE.BoxGeometry(railThick, matH, railDepth), frameMat);
+    leftRail.position.set(-(matW + railThick) / 2, 0, railDepth / 2);
+    leftRail.castShadow = true;
+    posterGroup.add(leftRail);
+
+    const rightRail = new THREE.Mesh(new THREE.BoxGeometry(railThick, matH, railDepth), frameMat);
+    rightRail.position.set((matW + railThick) / 2, 0, railDepth / 2);
+    rightRail.castShadow = true;
+    posterGroup.add(rightRail);
+
+    // Minimalist gallery picture-light bar above the frame (matching desk lamp accents)
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: "#222629",
+      roughness: 0.38,
+      metalness: 0.75,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: "#c8a165",
+      roughness: 0.35,
+      metalness: 0.8,
+    });
+
+    const lightY = outerH / 2 + 0.075;
+    const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.034, 0.016), metalMat);
+    mountPlate.position.set(0, lightY, 0.008);
+    posterGroup.add(mountPlate);
+
+    [-0.26, 0.26].forEach((armX) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.145), brassMat);
+      arm.position.set(armX, lightY, 0.078);
+      posterGroup.add(arm);
+    });
+
+    const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.02, 0.028), metalMat);
+    lightBar.position.set(0, lightY, 0.155);
+    posterGroup.add(lightBar);
+
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(0.765, 0.005, 0.03), brassMat);
+    brassTrim.position.set(0, lightY + 0.009, 0.155);
+    posterGroup.add(brassTrim);
+
+    const diffuser = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 0.018),
+      new THREE.MeshStandardMaterial({
+        color: "#fff3d6",
+        emissive: "#ffd596",
+        emissiveIntensity: 1.55,
+        roughness: 0.25,
+      })
+    );
+    diffuser.rotation.x = Math.PI / 2;
+    diffuser.position.set(0, lightY - 0.011, 0.155);
+    posterGroup.add(diffuser);
+
+    // Gentle warm picture light illuminating the artwork
+    const pictureLight = new THREE.PointLight("#ffe6c2", 0.75, 2.2, 1.8);
+    pictureLight.position.set(0, outerH / 2 - 0.02, 0.26);
+    posterGroup.add(pictureLight);
+
+    this.group.add(posterGroup);
   }
 
   buildAIScreen(aiData) {
@@ -797,6 +949,10 @@ export class DeskEnvironment {
 
   dispose() {
     if (this.copyTimer) clearTimeout(this.copyTimer);
+    if (this.posterTexture) {
+      this.posterTexture.dispose();
+      this.posterTexture = null;
+    }
   }
 
   buildDecorProps() {

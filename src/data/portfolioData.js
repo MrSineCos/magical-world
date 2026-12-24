@@ -50,19 +50,19 @@ export const PROFILE = {
 
 export const ABOUT = {
   heading: "About Me",
-  subheading: "Embedded Programming Student & Maker",
+  subheading: "Computer Engineering Student & Maker",
   description:
-    "I'm an Embedded programming student studying at Ho Chi Minh University of Technology. I enjoy learning about microcontrollers and developing embedded systems, making devices smarter and more efficient.",
+    "I'm a final-year Computer Engineering student at Ho Chi Minh City University of Technology (HCMUT). I enjoy working where hardware meets software, from embedded systems and IoT devices to applications such as chatbots and games.",
   passion:
-    "I am passionate about creating innovative embedded systems that enhance everyday life. I thrive in collaborative environments where I can contribute my skills and learn from others.",
+    "I'm passionate about turning ideas into practical products that improve everyday life. I thrive in collaborative environments where I can contribute my skills, learn from others, and explore new technologies.",
   skills: [
-    "Embedded C",
-    "C++",
+    "C/C++",
+    "Python",
     "MicroPython",
-    "Arduino",
-    "ESP32 / ESP8266",
     "STM32",
-    "IoT Development",
+    "ESP32/ESP8266",
+    "FreeRTOS",
+    "IoT & MQTT",
     "PCB Design",
     "Git & GitHub",
   ],
