@@ -672,7 +672,7 @@ export function createFolderInsideLeftTexture(
     ctx.fillStyle = "#526669";
     ctx.font = "700 24px 'JetBrains Mono', monospace";
     ctx.textAlign = "left";
-    ctx.fillText(`LAB ARCHIVE • ${project.code}`, padX, 126);
+    ctx.fillText("LAB ARCHIVE", padX, 126);
 
     // Section Full Title
     ctx.fillStyle = "#1c2427";
