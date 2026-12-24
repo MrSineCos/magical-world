@@ -2493,16 +2493,11 @@ export function createContactStandTexture(profile, { copied = false, anisotropy 
   const padX = 64;
   const contentW = W - padX * 2;
 
-  // Header eyebrow & status indicator
+  // Header eyebrow
   ctx.fillStyle = "#3ef0b4";
   ctx.font = "700 22px 'JetBrains Mono', monospace";
   ctx.textAlign = "left";
   ctx.fillText("CONTACT // CHANNELS", padX, 72);
-
-  ctx.fillStyle = "#3ef0b4";
-  ctx.beginPath();
-  ctx.arc(W - padX - 8, 64, 8, 0, Math.PI * 2);
-  ctx.fill();
 
   // Name & subtitle
   ctx.fillStyle = "#f3f7f7";

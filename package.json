@@ -1,9 +1,9 @@
 {
-  "name": "educator-js-codespace-template",
+  "name": "magical-world",
   "version": "1.0.0",
-  "description": "Educator JS Codespace Template",
+  "description": "Nguyen Cong Vu - 3D AR Desk Portfolio",
   "source": "src/index.html",
-  "homepage": "https://github.com/microsoft/codespaces-teaching-template-js#readme",
+  "homepage": "https://mrsinecos.github.io/magical-world/",
   "scripts": {
     "start": "parcel",
     "build": "parcel build",
@@ -11,15 +11,8 @@
     "predeploy": "npm run build-gh",
     "deploy": "gh-pages -d dist"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/microsoft/codespaces-teaching-template-js.git"
-  },
-  "author": "Microsoft",
+  "author": "Nguyen Cong Vu",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/microsoft/codespaces-teaching-template-js/issues"
-  },
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -32,9 +25,6 @@
     "eslint-plugin-prettier": "^4.2.1",
     "eslint-plugin-react": "^7.31.7",
     "gh-pages": "^5.0.0",
-    "html-webpack-plugin": "^5.5.0",
-    "parcel": "^2.7.0",
-    "prettier": "^2.7.1",
-    "process": "^0.11.10"
+    "parcel": "^2.7.0"
   }
 }
