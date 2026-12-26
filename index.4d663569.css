@@ -174,6 +174,86 @@ html, body, #app, #ar-app {
   opacity: .4;
 }
 
+.ar-topbar__right {
+  align-items: center;
+  gap: 8px;
+  display: inline-flex;
+}
+
+.ar-audio-btn {
+  pointer-events: auto;
+  width: 28px;
+  height: 24px;
+  color: var(--ar-cyan);
+  cursor: pointer;
+  filter: drop-shadow(0 0 5px #4ef2ff59);
+  background: none;
+  border: 1px solid #0000;
+  border-radius: 6px;
+  justify-content: center;
+  align-items: center;
+  margin: -3px 0;
+  padding: 0;
+  transition: color .22s, background .22s, border-color .22s, opacity .22s, filter .22s;
+  display: inline-flex;
+}
+
+.ar-audio-btn:hover {
+  color: #fff;
+  filter: drop-shadow(0 0 7px #4ef2ff8c);
+  background: #4ef2ff1f;
+  border-color: #4ef2ff61;
+}
+
+.ar-audio-btn:focus-visible {
+  outline: 1.5px solid var(--ar-cyan);
+  outline-offset: 2px;
+}
+
+.ar-audio-btn--muted {
+  color: var(--ar-text-muted);
+  opacity: .65;
+  filter: none;
+}
+
+.ar-audio-btn--muted:hover {
+  opacity: 1;
+  color: var(--ar-text);
+  filter: none;
+  background: #d0e8ec1a;
+  border-color: #d0e8ec47;
+}
+
+.ar-audio-btn__icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.ar-audio-btn--live .ar-audio-btn__wave--1 {
+  animation: arAudioWave 2.4s ease-in-out infinite;
+}
+
+.ar-audio-btn--live .ar-audio-btn__wave--2 {
+  animation: arAudioWave 2.4s ease-in-out .35s infinite;
+}
+
+@keyframes arAudioWave {
+  0%, 100% {
+    opacity: .95;
+  }
+
+  50% {
+    opacity: .42;
+  }
+}
+
+.mobile-ar__header-top {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  display: flex;
+}
+
 .ar-power {
   font-family: var(--font-mono);
   letter-spacing: .08em;
@@ -1408,6 +1488,21 @@ kbd {
     gap: 5px;
     padding-left: 0;
     font-size: .58rem;
+  }
+
+  .ar-topbar__right {
+    flex-shrink: 0;
+    gap: 5px;
+  }
+
+  .ar-audio-btn {
+    width: 30px;
+    height: 26px;
+  }
+
+  .ar-audio-btn__icon {
+    width: 16px;
+    height: 13px;
   }
 
   .ar-power {

@@ -27092,6 +27092,7 @@ var _jsxDevRuntime = require("react/jsx-dev-runtime");
 var _reactDefault = parcelHelpers.interopDefault(_react);
 var _portfolioData = require("./data/portfolioData");
 var _deskSceneManager = require("./scene/DeskSceneManager");
+var _audioManager = require("./audio/AudioManager");
 var _arhud = require("./Components/AR/ARHud");
 var _arhudDefault = parcelHelpers.interopDefault(_arhud);
 var _arbootOverlay = require("./Components/AR/ARBootOverlay");
@@ -27112,6 +27113,12 @@ const App = ()=>{
     _s();
     const canvasRef = (0, _reactDefault.default).useRef(null);
     const managerRef = (0, _reactDefault.default).useRef(null);
+    const audioRef = (0, _reactDefault.default).useRef(null);
+    if (!audioRef.current && typeof window !== "undefined") audioRef.current = new (0, _audioManager.AudioManager)();
+    const [audioState, setAudioState] = (0, _reactDefault.default).useState(()=>audioRef.current ? audioRef.current.getState() : {
+            muted: false,
+            unlocked: false
+        });
     const [webglError, setWebglError] = (0, _reactDefault.default).useState(false);
     const [isTouchDevice, setIsTouchDevice] = (0, _reactDefault.default).useState(()=>{
         if (typeof window === "undefined") return false;
@@ -27178,7 +27185,18 @@ const App = ()=>{
         bootPhase
     ]);
     (0, _reactDefault.default).useEffect(()=>{
+        const audio = audioRef.current;
+        if (!audio) return undefined;
+        const unsubscribe = audio.subscribe((next)=>setAudioState(next));
+        return ()=>{
+            unsubscribe();
+            audio.dispose();
+            audioRef.current = null;
+        };
+    }, []);
+    (0, _reactDefault.default).useEffect(()=>{
         if (bootPhase !== "revealing") return undefined;
+        audioRef.current?.playBootReveal();
         const revealTimer = setTimeout(()=>{
             setBootPhase("ready");
         }, 920);
@@ -27208,14 +27226,18 @@ const App = ()=>{
         powerState.mode
     ]);
     (0, _reactDefault.default).useEffect(()=>{
-        if (powerState.mode !== "switching") return undefined;
-        const switchTimer = setTimeout(()=>{
-            setPowerState({
-                level: 100,
-                mode: "ac_power"
-            });
-        }, 1800);
-        return ()=>clearTimeout(switchTimer);
+        if (powerState.mode === "switching") {
+            audioRef.current?.playPowerSwitch();
+            const switchTimer = setTimeout(()=>{
+                setPowerState({
+                    level: 100,
+                    mode: "ac_power"
+                });
+            }, 1800);
+            return ()=>clearTimeout(switchTimer);
+        }
+        if (powerState.mode === "ac_power") audioRef.current?.playAcPowerOnline();
+        return undefined;
     }, [
         powerState.mode
     ]);
@@ -27241,6 +27263,7 @@ const App = ()=>{
                 education: (0, _portfolioData.EDUCATION),
                 projects: (0, _portfolioData.PROJECTS),
                 aiAssistant: (0, _portfolioData.AI_ASSISTANT_DATA),
+                audio: audioRef.current,
                 onStateChange: (next)=>setSceneState(next),
                 onTelemetry: (data)=>setTelemetry(data),
                 onReady: ()=>{
@@ -27258,15 +27281,20 @@ const App = ()=>{
             return undefined;
         }
     }, []);
+    const handleToggleAudio = (0, _reactDefault.default).useCallback(()=>{
+        audioRef.current?.toggleMute();
+    }, []);
     if (webglError) return /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _mobileFallbackDefault.default), {
         profile: (0, _portfolioData.PROFILE),
         about: (0, _portfolioData.ABOUT),
         education: (0, _portfolioData.EDUCATION),
         projects: (0, _portfolioData.PROJECTS),
-        reason: "WebGL is not supported by this browser — displaying compact AR mode."
+        reason: "WebGL is not supported by this browser — displaying compact AR mode.",
+        audioMuted: audioState.muted,
+        onToggleAudio: handleToggleAudio
     }, void 0, false, {
         fileName: "src/App.jsx",
-        lineNumber: 181,
+        lineNumber: 213,
         columnNumber: 7
     }, undefined);
     return /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -27278,7 +27306,7 @@ const App = ()=>{
                 "aria-label": "3D AR Desk Workspace"
             }, void 0, false, {
                 fileName: "src/App.jsx",
-                lineNumber: 193,
+                lineNumber: 227,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _arhudDefault.default), {
@@ -27295,11 +27323,14 @@ const App = ()=>{
                 powerState: powerState,
                 robotState: sceneState.robotState,
                 onResetRobotNormal: ()=>managerRef.current?.resetRobotToNormal(),
+                audioMuted: audioState.muted,
+                audioUnlocked: audioState.unlocked,
+                onToggleAudio: handleToggleAudio,
                 isTouchDevice: isTouchDevice,
                 isBootReady: bootPhase !== "loading"
             }, void 0, false, {
                 fileName: "src/App.jsx",
-                lineNumber: 195,
+                lineNumber: 229,
                 columnNumber: 7
             }, undefined),
             bootPhase !== "ready" && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _arbootOverlayDefault.default), {
@@ -27307,17 +27338,17 @@ const App = ()=>{
                 progress: bootProgress
             }, void 0, false, {
                 fileName: "src/App.jsx",
-                lineNumber: 214,
+                lineNumber: 251,
                 columnNumber: 9
             }, undefined)
         ]
     }, void 0, true, {
         fileName: "src/App.jsx",
-        lineNumber: 192,
+        lineNumber: 226,
         columnNumber: 5
     }, undefined);
 };
-_s(App, "CmkDg0PEBXjxW5QRayHk9fbnmqM=");
+_s(App, "GVclwzE0eZ5i16JLQ1Jp+3wytF8=");
 _c = App;
 exports.default = App;
 var _c;
@@ -27328,7 +27359,7 @@ $RefreshReg$(_c, "App");
   window.$RefreshReg$ = prevRefreshReg;
   window.$RefreshSig$ = prevRefreshSig;
 }
-},{"react/jsx-dev-runtime":"iTorj","react":"21dqq","./styles.css":"lW6qc","@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3","@parcel/transformer-react-refresh-wrap/lib/helpers/helpers.js":"km3Ru","./data/portfolioData":"jy0Rv","./scene/DeskSceneManager":"2AVYZ","./Components/AR/ARHud":"9kmKm","./Components/AR/MobileFallback":"hXmeh","./Components/AR/ARBootOverlay":"bCVu1"}],"lW6qc":[function() {},{}],"gkKU3":[function(require,module,exports) {
+},{"react/jsx-dev-runtime":"iTorj","react":"21dqq","./styles.css":"lW6qc","@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3","@parcel/transformer-react-refresh-wrap/lib/helpers/helpers.js":"km3Ru","./data/portfolioData":"jy0Rv","./scene/DeskSceneManager":"2AVYZ","./Components/AR/ARHud":"9kmKm","./Components/AR/MobileFallback":"hXmeh","./Components/AR/ARBootOverlay":"bCVu1","./audio/AudioManager":"dw507"}],"lW6qc":[function() {},{}],"gkKU3":[function(require,module,exports) {
 exports.interopDefault = function(a) {
     return a && a.__esModule ? a : {
         default: a
@@ -28019,13 +28050,14 @@ const MIN_FOV = 20;
 const FOCUS_READY_DELAY_MS = 450;
 const DRAG_THRESHOLD_PX = 8;
 class DeskSceneManager {
-    constructor(canvas, { profile , about , education , projects , aiAssistant , onStateChange , onTelemetry , onReady  }){
+    constructor(canvas, { profile , about , education , projects , aiAssistant , audio , onStateChange , onTelemetry , onReady  }){
         this.canvas = canvas;
         this.profile = profile;
         this.about = about;
         this.education = education;
         this.projects = projects;
         this.aiAssistant = aiAssistant;
+        this.audio = audio || null;
         this.onStateChange = onStateChange;
         this.onTelemetry = onTelemetry;
         this.onReady = onReady;
@@ -28174,6 +28206,12 @@ class DeskSceneManager {
             onPageChange: (nextIndex)=>{
                 this.selectedProjectIndex = nextIndex;
                 this.emitState();
+            },
+            onFlipCommit: (dir)=>{
+                this.audio?.playPageFlip(dir);
+            },
+            onFlipPeek: ()=>{
+                this.audio?.playPagePeek();
             }
         });
         this.notebook = new (0, _notebookObject.NotebookObject)(this.scene, {
@@ -28184,7 +28222,13 @@ class DeskSceneManager {
         });
         this.robot = new (0, _deskRobot.DeskRobot)(this.scene, {
             maxAnisotropy,
-            onStateChange: ()=>this.emitState()
+            onStateChange: ()=>this.emitState(),
+            onAudioEvent: (evt)=>{
+                if (!evt) return;
+                if (evt.type === "draw-tick") this.audio?.playRobotDrawTick(evt.ratio);
+                else if (evt.type === "path-max") this.audio?.playRobotPathMax();
+                else if (evt.type === "path-commit") this.audio?.playRobotMood(evt.mood);
+            }
         });
         this.interactableMeshes = [
             ...this.deskEnv.interactables,
@@ -28330,7 +28374,9 @@ class DeskSceneManager {
                 this.isDrawingRobotPath = false;
                 const committed = this.robot.finishPathDraw();
                 this.suppressNextClick = true;
-                if (committed && this.mode === "ROBOT_PATH_MODE") this.closeFocus();
+                if (committed && this.mode === "ROBOT_PATH_MODE") this.closeFocus({
+                    silent: true
+                });
                 return;
             }
             if (!this.dragState.active) return;
@@ -28516,7 +28562,9 @@ class DeskSceneManager {
             if (prevMode === "robot-draw") {
                 this.isDrawingRobotPath = false;
                 const committed = this.robot.finishPathDraw();
-                if (committed && this.mode === "ROBOT_PATH_MODE") this.closeFocus();
+                if (committed && this.mode === "ROBOT_PATH_MODE") this.closeFocus({
+                    silent: true
+                });
                 return;
             }
             if (prevMode === "book-drag") {
@@ -28585,7 +28633,10 @@ class DeskSceneManager {
                 const actionHits = this.raycaster.intersectObjects(this.projectBook.getActiveDocumentActions(), false);
                 if (actionHits.length > 0) {
                     const action = actionHits[0].object.userData.docAction;
-                    if (action.type === "project-open-url" && action.url) window.open(action.url, "_blank", "noopener,noreferrer");
+                    if (action.type === "project-open-url" && action.url) {
+                        this.audio?.playLinkClick();
+                        window.open(action.url, "_blank", "noopener,noreferrer");
+                    }
                     return;
                 }
                 // Clicking/tapping outside the opened project book closes it back onto the stand
@@ -28605,6 +28656,7 @@ class DeskSceneManager {
                 if (actionHits1.length > 0) {
                     const action1 = actionHits1[0].object.userData.docAction;
                     if (action1.type === "contact-link" && action1.href) {
+                        this.audio?.playLinkClick();
                         if (action1.external) window.open(action1.href, "_blank", "noopener,noreferrer");
                         else window.location.href = action1.href;
                     } else if (action1.type === "contact-copy-email" && action1.email) {
@@ -28613,6 +28665,7 @@ class DeskSceneManager {
                         } catch  {
                         // Ignore clipboard errors in restricted contexts
                         }
+                        this.audio?.playCopySuccess();
                         this.deskEnv.flashContactCopied();
                     }
                     return;
@@ -28719,6 +28772,8 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "default";
+        this.audio?.playBookOpen();
+        this.audio?.setAmbientFocus(true);
         this.scheduleFocusReady();
     }
     openProjectBook() {
@@ -28749,6 +28804,8 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "grab";
+        this.audio?.playBookOpen();
+        this.audio?.setAmbientFocus(true);
         this.scheduleFocusReady();
     }
     openContact() {
@@ -28777,6 +28834,8 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "default";
+        this.audio?.playContactOpen();
+        this.audio?.setAmbientFocus(false);
         this.scheduleFocusReady();
     }
     openRobotPathMode() {
@@ -28807,6 +28866,8 @@ class DeskSceneManager {
         this.robot.setGazed(false);
         this.robot.setPathModeOpen(true);
         this.canvas.style.cursor = "crosshair";
+        this.audio?.playRobotModeOpen();
+        this.audio?.setAmbientFocus(false);
         this.scheduleFocusReady();
     }
     openBlueprintSelectMode() {
@@ -28838,6 +28899,8 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "crosshair";
+        this.audio?.playHoloOpen();
+        this.audio?.setAmbientFocus(false);
         this.scheduleFocusReady();
     }
     openModuleSelectMode() {
@@ -28870,6 +28933,8 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "crosshair";
+        this.audio?.playHoloOpen();
+        this.audio?.setAmbientFocus(false);
         this.scheduleFocusReady();
     }
     selectBlueprint(blueprintId) {
@@ -28877,7 +28942,10 @@ class DeskSceneManager {
         this.deskEnv.setActiveBlueprint(blueprintId);
         this.blueprintSelector.setActiveBlueprint(blueprintId);
         this.moduleSelector.setContext(blueprintId, this.modulesByBlueprint);
-        this.closeFocus();
+        this.audio?.playBlueprintSelect();
+        this.closeFocus({
+            silent: true
+        });
     }
     applyModuleSelection(groupKey, value) {
         const bpId = this.activeBlueprintId;
@@ -28889,13 +28957,18 @@ class DeskSceneManager {
         this.deskEnv.setBlueprintModules(bpId, nextMods);
         this.blueprintSelector.updateBlueprintModules(bpId, nextMods);
         this.moduleSelector.setContext(bpId, this.modulesByBlueprint);
+        this.audio?.playModuleChange();
         this.emitState();
     }
     resetRobotToNormal() {
         this.robot?.clearPathAndResumeNormal();
-        if (this.mode === "ROBOT_PATH_MODE") this.closeFocus();
+        this.audio?.playRobotReset();
+        if (this.mode === "ROBOT_PATH_MODE") this.closeFocus({
+            silent: true
+        });
     }
-    closeFocus() {
+    closeFocus({ silent =false  } = {}) {
+        const prevMode = this.mode;
         if (this.focusTimer) clearTimeout(this.focusTimer);
         this.mode = "FREE_LOOK";
         this.targetFov = this.getBaseFov("FREE_LOOK");
@@ -28925,11 +28998,17 @@ class DeskSceneManager {
         this.robot.setPathModeOpen(false);
         this.robot.updateAimMarker(null, false);
         this.canvas.style.cursor = "crosshair";
+        this.audio?.setAmbientFocus(false);
+        if (!silent) {
+            if (prevMode === "NOTEBOOK_VIEW" || prevMode === "PROJECT_VIEW") this.audio?.playBookClose();
+            else if (prevMode === "BLUEPRINT_SELECT_MODE" || prevMode === "MODULE_SELECT_MODE" || prevMode === "CONTACT_VIEW" || prevMode === "ROBOT_PATH_MODE") this.audio?.playHoloClose();
+        }
         this.emitState();
     }
     toggleLamp() {
         this.lampOn = !this.lampOn;
         this.deskEnv.setLampOn(this.lampOn);
+        this.audio?.playLampToggle(this.lampOn);
         this.emitState();
     }
     updateRaycast() {
@@ -28950,6 +29029,7 @@ class DeskSceneManager {
                 this.robot.setHovered(isRobot);
                 this.robot.setGazed(isRobot);
                 this.canvas.style.cursor = nextTarget && nextTarget.type !== "info" ? "pointer" : "crosshair";
+                if (nextTarget && nextTarget.type !== "info") this.audio?.playHoverLock("default");
                 this.emitState();
             }
             return;
@@ -28974,6 +29054,7 @@ class DeskSceneManager {
                 this.hoveredBlueprint = nextBp;
                 this.blueprintSelector.setHoveredBlueprint(nextBpId);
                 this.canvas.style.cursor = nextBp ? "pointer" : "crosshair";
+                if (nextBp) this.audio?.playHoverLock("holo");
                 this.emitState();
             }
             return;
@@ -28988,6 +29069,7 @@ class DeskSceneManager {
                 this.hoveredModuleAction = nextAction;
                 this.moduleSelector.setHoveredActionId(nextActionId);
                 this.canvas.style.cursor = nextAction ? "pointer" : "crosshair";
+                if (nextAction) this.audio?.playHoverLock("holo");
                 this.emitState();
             }
             return;
@@ -29005,6 +29087,7 @@ class DeskSceneManager {
             if (prevActionId1 !== nextActionId1) {
                 this.hoveredDocAction = nextAction1;
                 this.projectBook.setHoveredAction(nextActionId1);
+                if (nextAction1) this.audio?.playHoverLock("action");
             }
             if (nextAction1) this.canvas.style.cursor = "pointer";
             else {
@@ -29023,6 +29106,7 @@ class DeskSceneManager {
                 this.hoveredDocAction = nextAction2;
                 this.deskEnv.setHoveredContactAction(nextActionId2);
                 this.canvas.style.cursor = nextAction2 ? "pointer" : "default";
+                if (nextAction2) this.audio?.playHoverLock("action");
             }
         }
     }
@@ -87360,10 +87444,12 @@ const BOOK_META = {
     return geo;
 }
 class ProjectBook {
-    constructor(scene, projects, { maxAnisotropy =8 , onPageChange  } = {}){
+    constructor(scene, projects, { maxAnisotropy =8 , onPageChange , onFlipCommit , onFlipPeek  } = {}){
         this.projects = projects;
         this.maxAnisotropy = maxAnisotropy;
         this.onPageChange = onPageChange;
+        this.onFlipCommit = onFlipCommit;
+        this.onFlipPeek = onFlipPeek;
         this.currentIndex = 0;
         this.isHovered = false;
         this.isOpen = false;
@@ -87980,6 +88066,7 @@ class ProjectBook {
             this.turnPivot.visible = true;
             this.syncTabVisibility();
             this.deformTurningSheet(startP, verticalBias);
+            this.onFlipPeek?.();
             return;
         }
         const tabIdx1 = dir === 1 ? this.currentIndex : targetIdx;
@@ -88049,8 +88136,13 @@ class ProjectBook {
         }
         const travel = this.flip.direction === 1 ? this.flip.p : 1 - this.flip.p;
         const shouldCommit = travel >= 0.3 || velocity > 0.65;
-        if (shouldCommit) this.flip.targetP = this.flip.direction === 1 ? 1 : 0;
-        else this.flip.targetP = this.flip.direction === 1 ? 0 : 1;
+        if (shouldCommit) {
+            this.flip.targetP = this.flip.direction === 1 ? 1 : 0;
+            this.onFlipCommit?.(this.flip.direction);
+        } else {
+            this.flip.targetP = this.flip.direction === 1 ? 0 : 1;
+            if (travel > 0.05) this.onFlipPeek?.();
+        }
     }
     finalizeFlipImmediately() {
         if (!this.flip) return;
@@ -88569,10 +88661,11 @@ function clampAndPushOut(x, z, margin = ROBOT_CLEARANCE) {
     return new _three.Vector2(cx, cz);
 }
 class DeskRobot {
-    constructor(scene, { maxAnisotropy =8 , onStateChange  } = {}){
+    constructor(scene, { maxAnisotropy =8 , onStateChange , onAudioEvent  } = {}){
         this.scene = scene;
         this.maxAnisotropy = maxAnisotropy;
         this.onStateChange = onStateChange;
+        this.onAudioEvent = onAudioEvent;
         this.interactables = [];
         // Core position & orientation (starts in open space on left-center desk mat)
         this.pos = new _three.Vector3(-0.14, getSurfaceY(-0.14, 0.12), 0.12);
@@ -88911,12 +89004,19 @@ class DeskRobot {
             this.draftMaxReached = true;
             this.rebuildArPathVisuals(this.draftPoints, true);
             this.emitRobotState();
+            this.onAudioEvent?.({
+                type: "path-max"
+            });
             return true;
         }
         this.draftPoints.push(safePt);
         this.draftLength += segLen;
         this.rebuildArPathVisuals(this.draftPoints, true);
         this.emitRobotState();
+        this.onAudioEvent?.({
+            type: "draw-tick",
+            ratio: Math.min(1, this.draftLength / MAX_PATH_LENGTH)
+        });
         return true;
     }
     cancelPathDraw() {
@@ -88967,6 +89067,10 @@ class DeskRobot {
         this.draftMaxReached = false;
         this.rebuildArPathVisuals(this.activePath, false);
         this.emitRobotState();
+        this.onAudioEvent?.({
+            type: "path-commit",
+            mood: this.mood
+        });
         return true;
     }
     /**
@@ -90464,7 +90568,7 @@ const MOOD_LABELS = {
     fun: "Fun (^ ^)",
     angry: "Angry"
 };
-const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , blueprints , activeBlueprintId , hoveredBlueprint , hoveredModuleAction , lampOn , telemetry , powerState , robotState , onResetRobotNormal , isTouchDevice =false , isBootReady =true ,  })=>{
+const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , blueprints , activeBlueprintId , hoveredBlueprint , hoveredModuleAction , lampOn , telemetry , powerState , robotState , onResetRobotNormal , audioMuted =false , audioUnlocked =false , onToggleAudio , isTouchDevice =false , isBootReady =true ,  })=>{
     const actionVerb = isTouchDevice ? "Tap" : "Click";
     const isFreeLook = mode === "FREE_LOOK";
     const isRobotPathMode = mode === "ROBOT_PATH_MODE";
@@ -90505,7 +90609,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 96,
+                lineNumber: 99,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90513,7 +90617,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 99,
+                lineNumber: 102,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90521,7 +90625,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 102,
+                lineNumber: 105,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90529,7 +90633,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 103,
+                lineNumber: 106,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90537,7 +90641,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 104,
+                lineNumber: 107,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90545,7 +90649,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                 "aria-hidden": "true"
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 105,
+                lineNumber: 108,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("header", {
@@ -90563,7 +90667,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     ]
                                 }, void 0, true, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 111,
+                                    lineNumber: 114,
                                     columnNumber: 13
                                 }, undefined),
                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90571,7 +90675,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     children: "|"
                                 }, void 0, false, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 112,
+                                    lineNumber: 115,
                                     columnNumber: 13
                                 }, undefined),
                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90581,7 +90685,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     ]
                                 }, void 0, true, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 113,
+                                    lineNumber: 116,
                                     columnNumber: 13
                                 }, undefined),
                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90589,7 +90693,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     children: "•"
                                 }, void 0, false, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 114,
+                                    lineNumber: 117,
                                     columnNumber: 13
                                 }, undefined),
                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90599,7 +90703,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     ]
                                 }, void 0, true, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 115,
+                                    lineNumber: 118,
                                     columnNumber: 13
                                 }, undefined),
                                 showZoom && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
@@ -90609,7 +90713,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             children: "•"
                                         }, void 0, false, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 118,
+                                            lineNumber: 121,
                                             columnNumber: 17
                                         }, undefined),
                                         /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90620,7 +90724,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 119,
+                                            lineNumber: 122,
                                             columnNumber: 17
                                         }, undefined)
                                     ]
@@ -90628,144 +90732,242 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                             ]
                         }, void 0, true, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 110,
+                            lineNumber: 113,
                             columnNumber: 11
                         }, undefined)
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 109,
+                        lineNumber: 112,
                         columnNumber: 9
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
-                        className: powerClass,
-                        "aria-label": isAcPower ? "AC External Power" : `AR Battery ${batteryLevel}%`,
-                        children: isAcPower ? /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
-                            children: [
-                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
-                                    className: "ar-power__icon",
-                                    viewBox: "0 0 24 14",
-                                    width: "22",
-                                    height: "13",
-                                    fill: "none",
-                                    "aria-hidden": "true",
-                                    children: [
-                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
-                                            d: "M2 7H6M9 3.5V10.5M9 5H13.5C15.2 5 16.5 5.9 16.5 7C16.5 8.1 15.2 9 13.5 9H9M16.5 7H22",
-                                            stroke: "currentColor",
-                                            strokeWidth: "1.6",
-                                            strokeLinecap: "round",
-                                            strokeLinejoin: "round"
-                                        }, void 0, false, {
+                        className: "ar-topbar__right",
+                        children: [
+                            onToggleAudio && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
+                                children: [
+                                    /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("button", {
+                                        type: "button",
+                                        className: `ar-audio-btn${audioMuted ? " ar-audio-btn--muted" : ""}${!audioMuted && audioUnlocked ? " ar-audio-btn--live" : ""}`,
+                                        onClick: (e)=>{
+                                            e.stopPropagation();
+                                            onToggleAudio();
+                                        },
+                                        onPointerDown: (e)=>e.stopPropagation(),
+                                        onTouchStart: (e)=>e.stopPropagation(),
+                                        "aria-label": audioMuted ? "Unmute audio" : "Mute audio",
+                                        "aria-pressed": !audioMuted,
+                                        title: audioMuted ? "Unmute audio" : "Mute audio",
+                                        children: /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
+                                            className: "ar-audio-btn__icon",
+                                            viewBox: "0 0 22 18",
+                                            width: "18",
+                                            height: "15",
+                                            fill: "none",
+                                            "aria-hidden": "true",
+                                            children: [
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M2.5 6.4H6.1L10.6 2.8V15.2L6.1 11.6H2.5V6.4Z",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.5",
+                                                    strokeLinejoin: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 154,
+                                                    columnNumber: 19
+                                                }, undefined),
+                                                audioMuted ? /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M14.2 6.2L19.4 11.4M19.4 6.2L14.2 11.4",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.5",
+                                                    strokeLinecap: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 161,
+                                                    columnNumber: 21
+                                                }, undefined) : /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
+                                                    children: [
+                                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                            className: "ar-audio-btn__wave ar-audio-btn__wave--1",
+                                                            d: "M14 6.1C15.1 7.1 15.6 8.0 15.6 9C15.6 10.0 15.1 10.9 14 11.9",
+                                                            stroke: "currentColor",
+                                                            strokeWidth: "1.45",
+                                                            strokeLinecap: "round"
+                                                        }, void 0, false, {
+                                                            fileName: "src/Components/AR/ARHud.jsx",
+                                                            lineNumber: 169,
+                                                            columnNumber: 23
+                                                        }, undefined),
+                                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                            className: "ar-audio-btn__wave ar-audio-btn__wave--2",
+                                                            d: "M16.7 3.8C18.5 5.2 19.4 7.0 19.4 9C19.4 11.0 18.5 12.8 16.7 14.2",
+                                                            stroke: "currentColor",
+                                                            strokeWidth: "1.45",
+                                                            strokeLinecap: "round"
+                                                        }, void 0, false, {
+                                                            fileName: "src/Components/AR/ARHud.jsx",
+                                                            lineNumber: 176,
+                                                            columnNumber: 23
+                                                        }, undefined)
+                                                    ]
+                                                }, void 0, true)
+                                            ]
+                                        }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 136,
-                                            columnNumber: 17
-                                        }, undefined),
-                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
-                                            d: "M6.5 4.2V9.8",
-                                            stroke: "currentColor",
-                                            strokeWidth: "1.6",
-                                            strokeLinecap: "round"
-                                        }, void 0, false, {
-                                            fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 143,
+                                            lineNumber: 146,
                                             columnNumber: 17
                                         }, undefined)
-                                    ]
-                                }, void 0, true, {
-                                    fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 128,
-                                    columnNumber: 15
-                                }, undefined),
-                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
-                                    children: "AC POWER"
-                                }, void 0, false, {
-                                    fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 150,
-                                    columnNumber: 15
-                                }, undefined)
-                            ]
-                        }, void 0, true) : /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
-                            children: [
-                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
-                                    className: "ar-power__icon",
-                                    viewBox: "0 0 26 14",
-                                    width: "24",
-                                    height: "13",
-                                    fill: "none",
-                                    "aria-hidden": "true",
+                                    }, void 0, false, {
+                                        fileName: "src/Components/AR/ARHud.jsx",
+                                        lineNumber: 131,
+                                        columnNumber: 15
+                                    }, undefined),
+                                    /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                        className: "ar-sep",
+                                        "aria-hidden": "true",
+                                        children: "|"
+                                    }, void 0, false, {
+                                        fileName: "src/Components/AR/ARHud.jsx",
+                                        lineNumber: 187,
+                                        columnNumber: 15
+                                    }, undefined)
+                                ]
+                            }, void 0, true),
+                            /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
+                                className: powerClass,
+                                "aria-label": isAcPower ? "AC External Power" : `AR Battery ${batteryLevel}%`,
+                                children: isAcPower ? /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
                                     children: [
-                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
-                                            x: "1",
-                                            y: "1.5",
-                                            width: "20",
-                                            height: "11",
-                                            rx: "2",
-                                            stroke: "currentColor",
-                                            strokeWidth: "1.4"
-                                        }, void 0, false, {
+                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
+                                            className: "ar-power__icon",
+                                            viewBox: "0 0 24 14",
+                                            width: "22",
+                                            height: "13",
+                                            fill: "none",
+                                            "aria-hidden": "true",
+                                            children: [
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M2 7H6M9 3.5V10.5M9 5H13.5C15.2 5 16.5 5.9 16.5 7C16.5 8.1 15.2 9 13.5 9H9M16.5 7H22",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.6",
+                                                    strokeLinecap: "round",
+                                                    strokeLinejoin: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 207,
+                                                    columnNumber: 17
+                                                }, undefined),
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M6.5 4.2V9.8",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.6",
+                                                    strokeLinecap: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 214,
+                                                    columnNumber: 17
+                                                }, undefined)
+                                            ]
+                                        }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 162,
-                                            columnNumber: 17
+                                            lineNumber: 199,
+                                            columnNumber: 15
                                         }, undefined),
-                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
-                                            x: "22.5",
-                                            y: "4.5",
-                                            width: "2.2",
-                                            height: "5",
-                                            rx: "0.8",
-                                            fill: "currentColor"
+                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                            children: "AC POWER"
                                         }, void 0, false, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 171,
-                                            columnNumber: 17
-                                        }, undefined),
-                                        fillWidth > 0 && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
-                                            x: "3",
-                                            y: "3.5",
-                                            width: fillWidth,
-                                            height: "7",
-                                            rx: "1",
-                                            fill: "currentColor"
-                                        }, void 0, false, {
-                                            fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 173,
-                                            columnNumber: 19
+                                            lineNumber: 221,
+                                            columnNumber: 15
                                         }, undefined)
                                     ]
-                                }, void 0, true, {
-                                    fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 154,
-                                    columnNumber: 15
-                                }, undefined),
-                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                }, void 0, true) : /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
                                     children: [
-                                        batteryLevel,
-                                        "%"
+                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
+                                            className: "ar-power__icon",
+                                            viewBox: "0 0 26 14",
+                                            width: "24",
+                                            height: "13",
+                                            fill: "none",
+                                            "aria-hidden": "true",
+                                            children: [
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
+                                                    x: "1",
+                                                    y: "1.5",
+                                                    width: "20",
+                                                    height: "11",
+                                                    rx: "2",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.4"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 233,
+                                                    columnNumber: 17
+                                                }, undefined),
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
+                                                    x: "22.5",
+                                                    y: "4.5",
+                                                    width: "2.2",
+                                                    height: "5",
+                                                    rx: "0.8",
+                                                    fill: "currentColor"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 242,
+                                                    columnNumber: 17
+                                                }, undefined),
+                                                fillWidth > 0 && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("rect", {
+                                                    x: "3",
+                                                    y: "3.5",
+                                                    width: fillWidth,
+                                                    height: "7",
+                                                    rx: "1",
+                                                    fill: "currentColor"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/ARHud.jsx",
+                                                    lineNumber: 244,
+                                                    columnNumber: 19
+                                                }, undefined)
+                                            ]
+                                        }, void 0, true, {
+                                            fileName: "src/Components/AR/ARHud.jsx",
+                                            lineNumber: 225,
+                                            columnNumber: 15
+                                        }, undefined),
+                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                            children: [
+                                                batteryLevel,
+                                                "%"
+                                            ]
+                                        }, void 0, true, {
+                                            fileName: "src/Components/AR/ARHud.jsx",
+                                            lineNumber: 247,
+                                            columnNumber: 15
+                                        }, undefined),
+                                        isCritical && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                            className: "ar-power__tag",
+                                            children: "LOW"
+                                        }, void 0, false, {
+                                            fileName: "src/Components/AR/ARHud.jsx",
+                                            lineNumber: 248,
+                                            columnNumber: 30
+                                        }, undefined)
                                     ]
-                                }, void 0, true, {
-                                    fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 176,
-                                    columnNumber: 15
-                                }, undefined),
-                                isCritical && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
-                                    className: "ar-power__tag",
-                                    children: "LOW"
-                                }, void 0, false, {
-                                    fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 177,
-                                    columnNumber: 30
-                                }, undefined)
-                            ]
-                        }, void 0, true)
-                    }, void 0, false, {
+                                }, void 0, true)
+                            }, void 0, false, {
+                                fileName: "src/Components/AR/ARHud.jsx",
+                                lineNumber: 193,
+                                columnNumber: 11
+                            }, undefined)
+                        ]
+                    }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 125,
+                        lineNumber: 128,
                         columnNumber: 9
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 108,
+                lineNumber: 111,
                 columnNumber: 7
             }, undefined),
             (isFreeLook || isRobotPathMode || isBlueprintMode || isModuleMode) && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90776,48 +90978,48 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         className: "ar-reticle__dot"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 191,
+                        lineNumber: 263,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                         className: "ar-reticle__ring"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 192,
+                        lineNumber: 264,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                         className: "ar-reticle__tick ar-reticle__tick--t"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 193,
+                        lineNumber: 265,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                         className: "ar-reticle__tick ar-reticle__tick--b"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 194,
+                        lineNumber: 266,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                         className: "ar-reticle__tick ar-reticle__tick--l"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 195,
+                        lineNumber: 267,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                         className: "ar-reticle__tick ar-reticle__tick--r"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 196,
+                        lineNumber: 268,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 185,
+                lineNumber: 257,
                 columnNumber: 9
             }, undefined),
             isRobotPathMode && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90829,7 +91031,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         "aria-hidden": "true"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 212,
+                        lineNumber: 284,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -90844,13 +91046,13 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 213,
+                        lineNumber: 285,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 202,
+                lineNumber: 274,
                 columnNumber: 9
             }, undefined),
             isFreeLook && hoveredTarget && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -90863,7 +91065,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         "aria-hidden": "true"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 228,
+                        lineNumber: 300,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90881,12 +91083,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 233,
+                                            lineNumber: 305,
                                             columnNumber: 19
                                         }, undefined)
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 232,
+                                        lineNumber: 304,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -90894,7 +91096,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "Project Dossier"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 237,
+                                        lineNumber: 309,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -90902,7 +91104,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: activeProject.tab
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 238,
+                                        lineNumber: 310,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90913,7 +91115,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 239,
+                                        lineNumber: 311,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -90925,7 +91127,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "Personal Journal"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 245,
+                                        lineNumber: 317,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -90933,7 +91135,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "About Me & Education"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 246,
+                                        lineNumber: 318,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90944,7 +91146,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 247,
+                                        lineNumber: 319,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -90960,12 +91162,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 254,
+                                            lineNumber: 326,
                                             columnNumber: 19
                                         }, undefined)
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 253,
+                                        lineNumber: 325,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90976,7 +91178,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 256,
+                                        lineNumber: 328,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -90988,7 +91190,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "Contact"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 262,
+                                        lineNumber: 334,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -90999,7 +91201,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 263,
+                                        lineNumber: 335,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -91015,12 +91217,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 270,
+                                            lineNumber: 342,
                                             columnNumber: 19
                                         }, undefined)
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 269,
+                                        lineNumber: 341,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -91028,7 +91230,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "Dome Bot"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 274,
+                                        lineNumber: 346,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -91039,7 +91241,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 275,
+                                        lineNumber: 347,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91050,7 +91252,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 278,
+                                        lineNumber: 350,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -91066,12 +91268,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 285,
+                                            lineNumber: 357,
                                             columnNumber: 19
                                         }, undefined)
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 284,
+                                        lineNumber: 356,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -91082,7 +91284,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 287,
+                                        lineNumber: 359,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -91093,7 +91295,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 290,
+                                        lineNumber: 362,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91104,7 +91306,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 293,
+                                        lineNumber: 365,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -91120,12 +91322,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                             ]
                                         }, void 0, true, {
                                             fileName: "src/Components/AR/ARHud.jsx",
-                                            lineNumber: 300,
+                                            lineNumber: 372,
                                             columnNumber: 19
                                         }, undefined)
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 299,
+                                        lineNumber: 371,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -91133,7 +91335,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: "Module Configuration"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 304,
+                                        lineNumber: 376,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -91145,7 +91347,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 305,
+                                        lineNumber: 377,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91156,7 +91358,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 308,
+                                        lineNumber: 380,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -91168,7 +91370,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: hoveredTarget.title
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 314,
+                                        lineNumber: 386,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -91176,7 +91378,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                         children: hoveredTarget.subtitle
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/ARHud.jsx",
-                                        lineNumber: 315,
+                                        lineNumber: 387,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
@@ -91184,13 +91386,13 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 229,
+                        lineNumber: 301,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 223,
+                lineNumber: 295,
                 columnNumber: 9
             }, undefined),
             isBlueprintMode && hoveredBlueprint && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -91203,7 +91405,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         "aria-hidden": "true"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 325,
+                        lineNumber: 397,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91220,12 +91422,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     ]
                                 }, void 0, true, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 328,
+                                    lineNumber: 400,
                                     columnNumber: 15
                                 }, undefined)
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 327,
+                                lineNumber: 399,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -91236,7 +91438,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 ]
                             }, void 0, true, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 333,
+                                lineNumber: 405,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -91244,7 +91446,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 children: hoveredBlueprint.name
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 336,
+                                lineNumber: 408,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91255,19 +91457,19 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 ]
                             }, void 0, true, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 337,
+                                lineNumber: 409,
                                 columnNumber: 13
                             }, undefined)
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 326,
+                        lineNumber: 398,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 324,
+                lineNumber: 396,
                 columnNumber: 9
             }, undefined),
             isModuleMode && hoveredModuleAction && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -91280,7 +91482,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         "aria-hidden": "true"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 345,
+                        lineNumber: 417,
                         columnNumber: 11
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91295,12 +91497,12 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                     ]
                                 }, void 0, true, {
                                     fileName: "src/Components/AR/ARHud.jsx",
-                                    lineNumber: 348,
+                                    lineNumber: 420,
                                     columnNumber: 15
                                 }, undefined)
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 347,
+                                lineNumber: 419,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -91308,7 +91510,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 children: hoveredModuleAction.optionLabel
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 353,
+                                lineNumber: 425,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91316,19 +91518,19 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 children: hoveredModuleAction.type === "done" ? `${actionVerb} to return to Free Look` : `${actionVerb} to apply live`
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 354,
+                                lineNumber: 426,
                                 columnNumber: 13
                             }, undefined)
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 346,
+                        lineNumber: 418,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 344,
+                lineNumber: 416,
                 columnNumber: 9
             }, undefined),
             isRobotPathMode && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -91342,27 +91544,27 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                                 children: isTouchDevice ? "Drag on desk to draw" : "Hold click & aim to draw"
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 367,
+                                lineNumber: 439,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                                 children: "Release to run"
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 368,
+                                lineNumber: 440,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                                 children: isTouchDevice ? "Tap outside desk to cancel" : "Esc to cancel"
                             }, void 0, false, {
                                 fileName: "src/Components/AR/ARHud.jsx",
-                                lineNumber: 369,
+                                lineNumber: 441,
                                 columnNumber: 13
                             }, undefined)
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 366,
+                        lineNumber: 438,
                         columnNumber: 11
                     }, undefined),
                     robotState?.hasPath && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("button", {
@@ -91372,13 +91574,13 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                         children: "Normal Roam"
                     }, void 0, false, {
                         fileName: "src/Components/AR/ARHud.jsx",
-                        lineNumber: 372,
+                        lineNumber: 444,
                         columnNumber: 13
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 365,
+                lineNumber: 437,
                 columnNumber: 9
             }, undefined),
             isBlueprintMode && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -91391,7 +91593,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                             children: "Aim AR dot at project"
                         }, void 0, false, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 386,
+                            lineNumber: 458,
                             columnNumber: 13
                         }, undefined),
                         /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -91401,25 +91603,25 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                             ]
                         }, void 0, true, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 387,
+                            lineNumber: 459,
                             columnNumber: 13
                         }, undefined),
                         /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                             children: isTouchDevice ? "Tap outside to cancel" : "Esc to cancel"
                         }, void 0, false, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 388,
+                            lineNumber: 460,
                             columnNumber: 13
                         }, undefined)
                     ]
                 }, void 0, true, {
                     fileName: "src/Components/AR/ARHud.jsx",
-                    lineNumber: 385,
+                    lineNumber: 457,
                     columnNumber: 11
                 }, undefined)
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 384,
+                lineNumber: 456,
                 columnNumber: 9
             }, undefined),
             isModuleMode && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("aside", {
@@ -91432,7 +91634,7 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                             children: "Aim AR dot at module"
                         }, void 0, false, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 396,
+                            lineNumber: 468,
                             columnNumber: 13
                         }, undefined),
                         /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -91442,25 +91644,25 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                             ]
                         }, void 0, true, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 397,
+                            lineNumber: 469,
                             columnNumber: 13
                         }, undefined),
                         /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
                             children: isTouchDevice ? "Tap outside to finish" : "Esc to finish"
                         }, void 0, false, {
                             fileName: "src/Components/AR/ARHud.jsx",
-                            lineNumber: 398,
+                            lineNumber: 470,
                             columnNumber: 13
                         }, undefined)
                     ]
                 }, void 0, true, {
                     fileName: "src/Components/AR/ARHud.jsx",
-                    lineNumber: 395,
+                    lineNumber: 467,
                     columnNumber: 11
                 }, undefined)
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 394,
+                lineNumber: 466,
                 columnNumber: 9
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -91476,18 +91678,18 @@ const ARHud = ({ mode , hoveredTarget , projects , selectedProjectIndex , bluepr
                     children: "BATTERY DEPLETED // SWITCHING TO AC POWER..."
                 }, void 0, false, {
                     fileName: "src/Components/AR/ARHud.jsx",
-                    lineNumber: 410,
+                    lineNumber: 482,
                     columnNumber: 11
                 }, undefined)
             }, void 0, false, {
                 fileName: "src/Components/AR/ARHud.jsx",
-                lineNumber: 404,
+                lineNumber: 476,
                 columnNumber: 7
             }, undefined)
         ]
     }, void 0, true, {
         fileName: "src/Components/AR/ARHud.jsx",
-        lineNumber: 94,
+        lineNumber: 97,
         columnNumber: 5
     }, undefined);
 };
@@ -91557,6 +91759,9 @@ ARHud.propTypes = {
         isGazed: (0, _propTypesDefault.default).bool
     }),
     onResetRobotNormal: (0, _propTypesDefault.default).func,
+    audioMuted: (0, _propTypesDefault.default).bool,
+    audioUnlocked: (0, _propTypesDefault.default).bool,
+    onToggleAudio: (0, _propTypesDefault.default).func,
     isTouchDevice: (0, _propTypesDefault.default).bool,
     isBootReady: (0, _propTypesDefault.default).bool
 };
@@ -92328,7 +92533,7 @@ var _reactDefault = parcelHelpers.interopDefault(_react);
 var _propTypes = require("prop-types");
 var _propTypesDefault = parcelHelpers.interopDefault(_propTypes);
 var _s = $RefreshSig$();
-const MobileFallback = ({ profile , about , education , projects , reason  })=>{
+const MobileFallback = ({ profile , about , education , projects , reason , audioMuted =false , onToggleAudio ,  })=>{
     _s();
     const [tab, setTab] = (0, _reactDefault.default).useState("projects");
     return /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92338,27 +92543,105 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                 className: "mobile-ar__header",
                 children: [
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
-                        className: "ar-status-pill",
+                        className: "mobile-ar__header-top",
                         children: [
-                            /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
-                                className: "ar-status-dot"
-                            }, void 0, false, {
+                            /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
+                                className: "ar-status-pill",
+                                children: [
+                                    /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                        className: "ar-status-dot"
+                                    }, void 0, false, {
+                                        fileName: "src/Components/AR/MobileFallback.jsx",
+                                        lineNumber: 25,
+                                        columnNumber: 13
+                                    }, undefined),
+                                    /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
+                                        className: "ar-mono",
+                                        children: "AR-LITE // PORTFOLIO"
+                                    }, void 0, false, {
+                                        fileName: "src/Components/AR/MobileFallback.jsx",
+                                        lineNumber: 26,
+                                        columnNumber: 13
+                                    }, undefined)
+                                ]
+                            }, void 0, true, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 16,
+                                lineNumber: 24,
                                 columnNumber: 11
                             }, undefined),
-                            /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
-                                className: "ar-mono",
-                                children: "AR-LITE // PORTFOLIO"
+                            onToggleAudio && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("button", {
+                                type: "button",
+                                className: `ar-audio-btn${audioMuted ? " ar-audio-btn--muted" : ""}`,
+                                onClick: onToggleAudio,
+                                "aria-label": audioMuted ? "Unmute audio" : "Mute audio",
+                                "aria-pressed": !audioMuted,
+                                title: audioMuted ? "Unmute audio" : "Mute audio",
+                                children: /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("svg", {
+                                    className: "ar-audio-btn__icon",
+                                    viewBox: "0 0 22 18",
+                                    width: "18",
+                                    height: "15",
+                                    fill: "none",
+                                    "aria-hidden": "true",
+                                    children: [
+                                        /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                            d: "M2.5 6.4H6.1L10.6 2.8V15.2L6.1 11.6H2.5V6.4Z",
+                                            stroke: "currentColor",
+                                            strokeWidth: "1.5",
+                                            strokeLinejoin: "round"
+                                        }, void 0, false, {
+                                            fileName: "src/Components/AR/MobileFallback.jsx",
+                                            lineNumber: 45,
+                                            columnNumber: 17
+                                        }, undefined),
+                                        audioMuted ? /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                            d: "M14.2 6.2L19.4 11.4M19.4 6.2L14.2 11.4",
+                                            stroke: "currentColor",
+                                            strokeWidth: "1.5",
+                                            strokeLinecap: "round"
+                                        }, void 0, false, {
+                                            fileName: "src/Components/AR/MobileFallback.jsx",
+                                            lineNumber: 52,
+                                            columnNumber: 19
+                                        }, undefined) : /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)((0, _jsxDevRuntime.Fragment), {
+                                            children: [
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M14 6.1C15.1 7.1 15.6 8.0 15.6 9C15.6 10.0 15.1 10.9 14 11.9",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.45",
+                                                    strokeLinecap: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/MobileFallback.jsx",
+                                                    lineNumber: 60,
+                                                    columnNumber: 21
+                                                }, undefined),
+                                                /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("path", {
+                                                    d: "M16.7 3.8C18.5 5.2 19.4 7.0 19.4 9C19.4 11.0 18.5 12.8 16.7 14.2",
+                                                    stroke: "currentColor",
+                                                    strokeWidth: "1.45",
+                                                    strokeLinecap: "round"
+                                                }, void 0, false, {
+                                                    fileName: "src/Components/AR/MobileFallback.jsx",
+                                                    lineNumber: 66,
+                                                    columnNumber: 21
+                                                }, undefined)
+                                            ]
+                                        }, void 0, true)
+                                    ]
+                                }, void 0, true, {
+                                    fileName: "src/Components/AR/MobileFallback.jsx",
+                                    lineNumber: 37,
+                                    columnNumber: 15
+                                }, undefined)
                             }, void 0, false, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 17,
-                                columnNumber: 11
+                                lineNumber: 29,
+                                columnNumber: 13
                             }, undefined)
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 15,
+                        lineNumber: 23,
                         columnNumber: 9
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h1", {
@@ -92366,7 +92649,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         children: profile.name
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 19,
+                        lineNumber: 78,
                         columnNumber: 9
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92374,7 +92657,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         children: profile.title
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 20,
+                        lineNumber: 79,
                         columnNumber: 9
                     }, undefined),
                     reason && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92382,13 +92665,13 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         children: reason
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 21,
+                        lineNumber: 80,
                         columnNumber: 20
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/MobileFallback.jsx",
-                lineNumber: 14,
+                lineNumber: 22,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("nav", {
@@ -92406,7 +92689,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 25,
+                        lineNumber: 84,
                         columnNumber: 9
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("button", {
@@ -92416,7 +92699,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         children: "Journal"
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 32,
+                        lineNumber: 91,
                         columnNumber: 9
                     }, undefined),
                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("button", {
@@ -92426,13 +92709,13 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                         children: "Contact"
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 39,
+                        lineNumber: 98,
                         columnNumber: 9
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/MobileFallback.jsx",
-                lineNumber: 24,
+                lineNumber: 83,
                 columnNumber: 7
             }, undefined),
             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("main", {
@@ -92452,7 +92735,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         className: "mobile-card__img"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 53,
+                                        lineNumber: 112,
                                         columnNumber: 30
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92463,7 +92746,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: p.code
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 55,
+                                                lineNumber: 114,
                                                 columnNumber: 19
                                             }, undefined),
                                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("h2", {
@@ -92471,7 +92754,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: p.title
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 56,
+                                                lineNumber: 115,
                                                 columnNumber: 19
                                             }, undefined),
                                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92479,7 +92762,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: p.description
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 57,
+                                                lineNumber: 116,
                                                 columnNumber: 19
                                             }, undefined),
                                             p.items && p.items.length > 0 && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("ul", {
@@ -92488,12 +92771,12 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                         children: item
                                                     }, item, false, {
                                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                                        lineNumber: 61,
+                                                        lineNumber: 120,
                                                         columnNumber: 25
                                                     }, undefined))
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 59,
+                                                lineNumber: 118,
                                                 columnNumber: 21
                                             }, undefined),
                                             p.url && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("a", {
@@ -92504,24 +92787,24 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: p.urlLabel
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 66,
+                                                lineNumber: 125,
                                                 columnNumber: 21
                                             }, undefined)
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 54,
+                                        lineNumber: 113,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
                             }, p.id, true, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 52,
+                                lineNumber: 111,
                                 columnNumber: 15
                             }, undefined))
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 50,
+                        lineNumber: 109,
                         columnNumber: 11
                     }, undefined),
                     tab === "notebook" && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92535,7 +92818,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         children: about.heading
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 79,
+                                        lineNumber: 138,
                                         columnNumber: 15
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92543,7 +92826,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         children: about.description
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 80,
+                                        lineNumber: 139,
                                         columnNumber: 15
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("ul", {
@@ -92553,12 +92836,12 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: s
                                             }, s, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 83,
+                                                lineNumber: 142,
                                                 columnNumber: 19
                                             }, undefined))
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 81,
+                                        lineNumber: 140,
                                         columnNumber: 15
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("blockquote", {
@@ -92574,19 +92857,19 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 90,
+                                                lineNumber: 149,
                                                 columnNumber: 17
                                             }, undefined)
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 88,
+                                        lineNumber: 147,
                                         columnNumber: 15
                                     }, undefined)
                                 ]
                             }, void 0, true, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 78,
+                                lineNumber: 137,
                                 columnNumber: 13
                             }, undefined),
                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("section", {
@@ -92597,7 +92880,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         children: education.heading
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 94,
+                                        lineNumber: 153,
                                         columnNumber: 15
                                     }, undefined),
                                     education.entries.map((e)=>/*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92608,7 +92891,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                     children: e.school
                                                 }, void 0, false, {
                                                     fileName: "src/Components/AR/MobileFallback.jsx",
-                                                    lineNumber: 97,
+                                                    lineNumber: 156,
                                                     columnNumber: 19
                                                 }, undefined),
                                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92616,7 +92899,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                     children: e.vietnameseName
                                                 }, void 0, false, {
                                                     fileName: "src/Components/AR/MobileFallback.jsx",
-                                                    lineNumber: 98,
+                                                    lineNumber: 157,
                                                     columnNumber: 19
                                                 }, undefined),
                                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("p", {
@@ -92624,7 +92907,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                     children: e.degree
                                                 }, void 0, false, {
                                                     fileName: "src/Components/AR/MobileFallback.jsx",
-                                                    lineNumber: 99,
+                                                    lineNumber: 158,
                                                     columnNumber: 19
                                                 }, undefined),
                                                 /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("ul", {
@@ -92633,30 +92916,30 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                             children: item
                                                         }, item, false, {
                                                             fileName: "src/Components/AR/MobileFallback.jsx",
-                                                            lineNumber: 102,
+                                                            lineNumber: 161,
                                                             columnNumber: 23
                                                         }, undefined))
                                                 }, void 0, false, {
                                                     fileName: "src/Components/AR/MobileFallback.jsx",
-                                                    lineNumber: 100,
+                                                    lineNumber: 159,
                                                     columnNumber: 19
                                                 }, undefined)
                                             ]
                                         }, e.school, true, {
                                             fileName: "src/Components/AR/MobileFallback.jsx",
-                                            lineNumber: 96,
+                                            lineNumber: 155,
                                             columnNumber: 17
                                         }, undefined))
                                 ]
                             }, void 0, true, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 93,
+                                lineNumber: 152,
                                 columnNumber: 13
                             }, undefined)
                         ]
                     }, void 0, true, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 77,
+                        lineNumber: 136,
                         columnNumber: 11
                     }, undefined),
                     tab === "contact" && /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92673,7 +92956,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         className: "contact-link-icon"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 121,
+                                        lineNumber: 180,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("div", {
@@ -92684,7 +92967,7 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: item.label
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 123,
+                                                lineNumber: 182,
                                                 columnNumber: 19
                                             }, undefined),
                                             /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -92692,13 +92975,13 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                                 children: item.value
                                             }, void 0, false, {
                                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                                lineNumber: 124,
+                                                lineNumber: 183,
                                                 columnNumber: 19
                                             }, undefined)
                                         ]
                                     }, void 0, true, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 122,
+                                        lineNumber: 181,
                                         columnNumber: 17
                                     }, undefined),
                                     /*#__PURE__*/ (0, _jsxDevRuntime.jsxDEV)("span", {
@@ -92706,30 +92989,30 @@ const MobileFallback = ({ profile , about , education , projects , reason  })=>{
                                         children: "↗"
                                     }, void 0, false, {
                                         fileName: "src/Components/AR/MobileFallback.jsx",
-                                        lineNumber: 126,
+                                        lineNumber: 185,
                                         columnNumber: 17
                                     }, undefined)
                                 ]
                             }, item.id, true, {
                                 fileName: "src/Components/AR/MobileFallback.jsx",
-                                lineNumber: 114,
+                                lineNumber: 173,
                                 columnNumber: 15
                             }, undefined))
                     }, void 0, false, {
                         fileName: "src/Components/AR/MobileFallback.jsx",
-                        lineNumber: 112,
+                        lineNumber: 171,
                         columnNumber: 11
                     }, undefined)
                 ]
             }, void 0, true, {
                 fileName: "src/Components/AR/MobileFallback.jsx",
-                lineNumber: 48,
+                lineNumber: 107,
                 columnNumber: 7
             }, undefined)
         ]
     }, void 0, true, {
         fileName: "src/Components/AR/MobileFallback.jsx",
-        lineNumber: 13,
+        lineNumber: 21,
         columnNumber: 5
     }, undefined);
 };
@@ -92740,7 +93023,9 @@ MobileFallback.propTypes = {
     about: (0, _propTypesDefault.default).object.isRequired,
     education: (0, _propTypesDefault.default).object.isRequired,
     projects: (0, _propTypesDefault.default).array.isRequired,
-    reason: (0, _propTypesDefault.default).string
+    reason: (0, _propTypesDefault.default).string,
+    audioMuted: (0, _propTypesDefault.default).bool,
+    onToggleAudio: (0, _propTypesDefault.default).func
 };
 exports.default = MobileFallback;
 var _c;
@@ -92951,6 +93236,1368 @@ $RefreshReg$(_c, "ARBootOverlay");
   window.$RefreshReg$ = prevRefreshReg;
   window.$RefreshSig$ = prevRefreshSig;
 }
-},{"react/jsx-dev-runtime":"iTorj","react":"21dqq","prop-types":"7wKI2","@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3","@parcel/transformer-react-refresh-wrap/lib/helpers/helpers.js":"km3Ru"}]},["1xC6H","ShInH","8lqZg"], "8lqZg", "parcelRequire211b")
+},{"react/jsx-dev-runtime":"iTorj","react":"21dqq","prop-types":"7wKI2","@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3","@parcel/transformer-react-refresh-wrap/lib/helpers/helpers.js":"km3Ru"}],"dw507":[function(require,module,exports) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "AudioManager", ()=>AudioManager);
+/**
+ * Central Hybrid Audio Manager for the 3D AR Desk Portfolio.
+ *
+ * Responsibilities:
+ * - Lazy Web Audio API AudioContext initialization & autoplay unlock on first user gesture
+ * - Smooth master fade-in (~1.4s) on first unlock and smooth fade-out on mute
+ * - Hybrid BGM: plays a user-supplied MP3/OGG file if configured in `audioConfig.js`,
+ *   otherwise plays the built-in Minimalist Chill / Soft Electric Piano synth engine
+ *   (and falls back automatically to the synth if a custom file fails to load)
+ * - Coordinates all procedural SFX via SfxSynthesizer
+ * - Persists mute preference to localStorage and pauses cleanly when tab is hidden
+ */ var _audioConfig = require("./audioConfig");
+var _ambientPianoEngine = require("./AmbientPianoEngine");
+var _sfxSynthesizer = require("./SfxSynthesizer");
+const readStoredMuted = ()=>{
+    try {
+        return window.localStorage.getItem((0, _audioConfig.AUDIO_CONFIG).STORAGE_KEY) === "true";
+    } catch  {
+        return false;
+    }
+};
+const writeStoredMuted = (muted)=>{
+    try {
+        window.localStorage.setItem((0, _audioConfig.AUDIO_CONFIG).STORAGE_KEY, muted ? "true" : "false");
+    } catch  {
+    // Ignore storage errors in private browsing or restricted contexts
+    }
+};
+class AudioManager {
+    constructor(){
+        this.ctx = null;
+        this.masterGain = null;
+        this.bgmGain = null;
+        this.bgmFilter = null;
+        this.sfxGain = null;
+        this.pianoEngine = null;
+        this.sfx = null;
+        this.customAudioEl = null;
+        this.customMediaSource = null;
+        this.bgmSource = "synth"; // "synth" | "custom"
+        this.muted = readStoredMuted();
+        this.unlocked = false;
+        this.isTabHidden = typeof document !== "undefined" ? document.hidden : false;
+        this.isReadingFocused = false;
+        this.disposed = false;
+        this.listeners = new Set();
+        this.handleFirstGesture = this.handleFirstGesture.bind(this);
+        this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
+        this.bindLifecycleListeners();
+    }
+    getState() {
+        return {
+            muted: this.muted,
+            unlocked: this.unlocked,
+            bgmSource: this.bgmSource
+        };
+    }
+    subscribe(listener) {
+        this.listeners.add(listener);
+        return ()=>{
+            this.listeners.delete(listener);
+        };
+    }
+    emitState() {
+        const state = this.getState();
+        this.listeners.forEach((fn)=>fn(state));
+    }
+    bindLifecycleListeners() {
+        if (typeof window === "undefined") return;
+        window.addEventListener("pointerdown", this.handleFirstGesture, {
+            capture: true,
+            passive: true
+        });
+        window.addEventListener("touchstart", this.handleFirstGesture, {
+            capture: true,
+            passive: true
+        });
+        window.addEventListener("keydown", this.handleFirstGesture, {
+            capture: true,
+            passive: true
+        });
+        document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    }
+    removeFirstGestureListeners() {
+        if (typeof window === "undefined") return;
+        window.removeEventListener("pointerdown", this.handleFirstGesture, {
+            capture: true
+        });
+        window.removeEventListener("touchstart", this.handleFirstGesture, {
+            capture: true
+        });
+        window.removeEventListener("keydown", this.handleFirstGesture, {
+            capture: true
+        });
+    }
+    handleFirstGesture() {
+        if (this.disposed) return;
+        // Wait until user actively clicks unmute if they previously muted audio,
+        // or unlock immediately so SFX/BGM are ready.
+        this.unlock({
+            fadeInBgm: !this.muted
+        });
+    }
+    ensureContext() {
+        if (this.ctx || this.disposed) return Boolean(this.ctx);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        try {
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = 0.0001;
+            this.masterGain.connect(this.ctx.destination);
+            this.bgmFilter = this.ctx.createBiquadFilter();
+            this.bgmFilter.type = "lowpass";
+            this.bgmFilter.frequency.value = this.isReadingFocused ? (0, _audioConfig.AUDIO_CONFIG).BGM_FILTER_FOCUS_HZ : (0, _audioConfig.AUDIO_CONFIG).BGM_FILTER_OPEN_HZ;
+            this.bgmGain = this.ctx.createGain();
+            this.bgmGain.gain.value = (0, _audioConfig.AUDIO_CONFIG).BGM_GAIN;
+            this.bgmFilter.connect(this.bgmGain);
+            this.bgmGain.connect(this.masterGain);
+            this.sfxGain = this.ctx.createGain();
+            this.sfxGain.gain.value = (0, _audioConfig.AUDIO_CONFIG).SFX_GAIN;
+            this.sfxGain.connect(this.masterGain);
+            this.sfx = new (0, _sfxSynthesizer.SfxSynthesizer)(this.ctx, this.sfxGain);
+            this.initBgmEngine();
+            return true;
+        } catch  {
+            return false;
+        }
+    }
+    initBgmEngine() {
+        if ((0, _audioConfig.AUDIO_CONFIG).CUSTOM_BGM_URL) try {
+            const audioEl = new Audio((0, _audioConfig.AUDIO_CONFIG).CUSTOM_BGM_URL);
+            audioEl.loop = true;
+            audioEl.preload = "auto";
+            audioEl.crossOrigin = "anonymous";
+            const sourceNode = this.ctx.createMediaElementSource(audioEl);
+            sourceNode.connect(this.bgmFilter);
+            audioEl.addEventListener("error", ()=>{
+                this.fallbackToSynthBgm();
+            });
+            this.customAudioEl = audioEl;
+            this.customMediaSource = sourceNode;
+            this.bgmSource = "custom";
+            return;
+        } catch  {
+        // Fall through to procedural electric piano engine
+        }
+        this.fallbackToSynthBgm();
+    }
+    fallbackToSynthBgm() {
+        if (this.disposed || !this.ctx) return;
+        if (this.customAudioEl) {
+            try {
+                this.customAudioEl.pause();
+                this.customMediaSource?.disconnect();
+            } catch  {
+            // Ignore teardown errors
+            }
+            this.customAudioEl = null;
+            this.customMediaSource = null;
+        }
+        if (!this.pianoEngine) this.pianoEngine = new (0, _ambientPianoEngine.AmbientPianoEngine)(this.ctx, this.bgmFilter);
+        this.bgmSource = "synth";
+        if (this.unlocked && !this.muted && !this.isTabHidden) this.pianoEngine.start();
+        this.emitState();
+    }
+    unlock({ fadeInBgm =true , playToggleSound =false  } = {}) {
+        if (this.disposed) return;
+        if (!this.ensureContext()) return;
+        const finishUnlock = ()=>{
+            if (this.disposed) return;
+            const wasUnlocked = this.unlocked;
+            this.unlocked = true;
+            this.removeFirstGestureListeners();
+            if (!this.muted && !this.isTabHidden) {
+                this.startBgm();
+                this.rampMasterGain((0, _audioConfig.AUDIO_CONFIG).MASTER_GAIN, fadeInBgm && !wasUnlocked ? (0, _audioConfig.AUDIO_CONFIG).FADE_IN_SEC : 0.55);
+                if (playToggleSound) this.sfx?.playToggleOn();
+            } else this.rampMasterGain(0.0001, 0.05);
+            if (!wasUnlocked) this.emitState();
+        };
+        if (this.ctx.state === "suspended") this.ctx.resume().then(finishUnlock).catch(()=>{
+        // Browser still requires an explicit gesture; keep listeners attached
+        });
+        else finishUnlock();
+    }
+    startBgm() {
+        if (!this.ctx || this.disposed) return;
+        if (this.bgmSource === "custom" && this.customAudioEl) {
+            const playPromise = this.customAudioEl.play();
+            if (playPromise && typeof playPromise.catch === "function") playPromise.catch(()=>{
+                this.fallbackToSynthBgm();
+            });
+        } else if (this.pianoEngine) this.pianoEngine.start();
+    }
+    pauseBgm() {
+        if (this.customAudioEl) try {
+            this.customAudioEl.pause();
+        } catch  {
+        // Ignore pause errors
+        }
+        this.pianoEngine?.stop();
+    }
+    rampMasterGain(target, durationSec) {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        const safeTarget = Math.max(0.0001, target);
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setValueAtTime(Math.max(0.0001, this.masterGain.gain.value), now);
+        this.masterGain.gain.linearRampToValueAtTime(safeTarget, now + Math.max(0.02, durationSec));
+    }
+    handleVisibilityChange() {
+        if (this.disposed) return;
+        this.isTabHidden = document.hidden;
+        if (!this.ctx || !this.unlocked || this.muted) return;
+        if (this.isTabHidden) {
+            this.rampMasterGain(0.0001, (0, _audioConfig.AUDIO_CONFIG).VISIBILITY_FADE_SEC);
+            this.pauseBgm();
+        } else {
+            if (this.ctx.state === "suspended") this.ctx.resume().catch(()=>{});
+            this.startBgm();
+            this.rampMasterGain((0, _audioConfig.AUDIO_CONFIG).MASTER_GAIN, (0, _audioConfig.AUDIO_CONFIG).VISIBILITY_FADE_SEC * 1.4);
+        }
+    }
+    toggleMute() {
+        if (this.disposed) return;
+        this.muted = !this.muted;
+        writeStoredMuted(this.muted);
+        if (this.muted) {
+            this.rampMasterGain(0.0001, (0, _audioConfig.AUDIO_CONFIG).FADE_OUT_SEC);
+            this.pauseBgm();
+        } else this.unlock({
+            fadeInBgm: true,
+            playToggleSound: true
+        });
+        this.emitState();
+    }
+    /**
+   * Gently warms the BGM low-pass filter when the user zooms in to read
+   * the Personal Journal or Project Dossier.
+   */ setAmbientFocus(focused) {
+        this.isReadingFocused = Boolean(focused);
+        if (!this.ctx || !this.bgmFilter) return;
+        const now = this.ctx.currentTime;
+        const targetHz = this.isReadingFocused ? (0, _audioConfig.AUDIO_CONFIG).BGM_FILTER_FOCUS_HZ : (0, _audioConfig.AUDIO_CONFIG).BGM_FILTER_OPEN_HZ;
+        this.bgmFilter.frequency.cancelScheduledValues(now);
+        this.bgmFilter.frequency.setTargetAtTime(targetHz, now, 0.25);
+    }
+    canPlaySfx() {
+        return !this.disposed && !this.muted && !this.isTabHidden && this.unlocked && Boolean(this.sfx) && this.ctx?.state === "running";
+    }
+    /* ========================================================================
+   * SFX FACADE
+   * ======================================================================== */ playBootReveal() {
+        if (this.canPlaySfx()) this.sfx.playBootReveal();
+    }
+    playHoverLock(variant = "default") {
+        if (this.canPlaySfx()) this.sfx.playHoverLock(variant);
+    }
+    playLampToggle(isOn) {
+        if (this.canPlaySfx()) this.sfx.playLampToggle(isOn);
+    }
+    playBookOpen() {
+        if (this.canPlaySfx()) this.sfx.playBookOpen();
+    }
+    playBookClose() {
+        if (this.canPlaySfx()) this.sfx.playBookClose();
+    }
+    playPageFlip(direction = 1) {
+        if (this.canPlaySfx()) this.sfx.playPageFlip(direction);
+    }
+    playPagePeek() {
+        if (this.canPlaySfx()) this.sfx.playPagePeek();
+    }
+    playContactOpen() {
+        if (this.canPlaySfx()) this.sfx.playContactOpen();
+    }
+    playCopySuccess() {
+        if (this.canPlaySfx()) this.sfx.playCopySuccess();
+    }
+    playLinkClick() {
+        if (this.canPlaySfx()) this.sfx.playLinkClick();
+    }
+    playHoloOpen() {
+        if (this.canPlaySfx()) this.sfx.playHoloOpen();
+    }
+    playHoloClose() {
+        if (this.canPlaySfx()) this.sfx.playHoloClose();
+    }
+    playBlueprintSelect() {
+        if (this.canPlaySfx()) this.sfx.playBlueprintSelect();
+    }
+    playModuleChange() {
+        if (this.canPlaySfx()) this.sfx.playModuleChange();
+    }
+    playRobotModeOpen() {
+        if (this.canPlaySfx()) this.sfx.playRobotModeOpen();
+    }
+    playRobotDrawTick(ratio) {
+        if (this.canPlaySfx()) this.sfx.playRobotDrawTick(ratio);
+    }
+    playRobotPathMax() {
+        if (this.canPlaySfx()) this.sfx.playRobotPathMax();
+    }
+    playRobotMood(mood) {
+        if (this.canPlaySfx()) this.sfx.playRobotMood(mood);
+    }
+    playRobotReset() {
+        if (this.canPlaySfx()) this.sfx.playRobotReset();
+    }
+    playPowerSwitch() {
+        if (this.canPlaySfx()) this.sfx.playPowerSwitch();
+    }
+    playAcPowerOnline() {
+        if (this.canPlaySfx()) this.sfx.playAcPowerOnline();
+    }
+    dispose() {
+        this.disposed = true;
+        this.removeFirstGestureListeners();
+        if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+        this.pauseBgm();
+        this.pianoEngine?.dispose();
+        if (this.customAudioEl) {
+            try {
+                this.customAudioEl.src = "";
+            } catch  {
+            // Ignore cleanup errors
+            }
+            this.customAudioEl = null;
+        }
+        this.listeners.clear();
+        if (this.ctx && this.ctx.state !== "closed") this.ctx.close().catch(()=>{});
+        this.ctx = null;
+    }
+}
+
+},{"./audioConfig":"jUL3Q","./AmbientPianoEngine":"981e7","./SfxSynthesizer":"EsTtH","@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3"}],"jUL3Q":[function(require,module,exports) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "AUDIO_CONFIG", ()=>AUDIO_CONFIG);
+/**
+ * Central configuration for the 3D AR Desk Portfolio audio system.
+ *
+ * Hybrid BGM Support:
+ * - By default, CUSTOM_BGM_URL is null and the built-in Minimalist Chill /
+ *   Soft Electric Piano Web Audio synthesizer plays automatically.
+ * - To replace the background music with your own audio file (.mp3 / .ogg):
+ *     1. Place your audio file inside `src/audio/` (for example `src/audio/bgm.mp3`).
+ *     2. Uncomment the `CUSTOM_BGM_URL` line below using `new URL(..., import.meta.url).href`
+ *        so Parcel bundles and resolves it cleanly (including GitHub Pages subpaths).
+ *     3. If the custom file fails to load, AudioManager automatically falls back to
+ *        the built-in soft electric piano synthesizer.
+ */ // Example custom track (uncomment after placing `bgm.mp3` in `src/audio/`):
+// const CUSTOM_BGM_URL = new URL("./bgm.mp3", import.meta.url).href;
+const CUSTOM_BGM_URL = null;
+const AUDIO_CONFIG = {
+    STORAGE_KEY: "ar_desk_audio_muted",
+    CUSTOM_BGM_URL,
+    // Carefully balanced gain staging
+    MASTER_GAIN: 1.2,
+    BGM_GAIN: 0.26,
+    SFX_GAIN: 0.44,
+    // Smooth fade durations (seconds)
+    FADE_IN_SEC: 1.4,
+    FADE_OUT_SEC: 0.25,
+    VISIBILITY_FADE_SEC: 0.35,
+    // BGM low-pass warmth when reading Notebook / Project Dossier
+    BGM_FILTER_OPEN_HZ: 16000,
+    BGM_FILTER_FOCUS_HZ: 1350
+};
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3"}],"981e7":[function(require,module,exports) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "AmbientPianoEngine", ()=>AmbientPianoEngine);
+/**
+ * Procedural Minimalist Chill / Soft Electric Piano background music engine.
+ *
+ * Produces a warm, cozy Rhodes/felt-piano atmosphere designed for reading
+ * a 3D desk portfolio without ear fatigue:
+ * - Warm electric-piano voice (fundamental + gentle 2nd harmonic + soft tine bell)
+ * - Subtle stereo room delay with warm low-pass damping
+ * - Calm ~66 BPM jazz-chill chord progressions with humanized chord rolls
+ * - Sparse, breathing upper-register pentatonic melody notes
+ * - Lookahead Web Audio scheduler for rock-solid timing alongside WebGL rendering
+ */ const TEMPO_BPM = 66;
+const BEAT_SEC = 60 / TEMPO_BPM;
+const STEP_SEC = BEAT_SEC / 2; // Eighth-note grid
+const STEPS_PER_BAR = 8;
+const LOOKAHEAD_MS = 120;
+const SCHEDULE_AHEAD_SEC = 0.32;
+const midiToFreq = (midi)=>440 * Math.pow(2, (midi - 69) / 12);
+// Two calm 4-bar progressions in F major / D minor chill harmony
+const PROGRESSIONS = [
+    [
+        // Fmaj7 -> Dm9 -> Bbmaj7 -> C9sus4
+        {
+            bass: 41,
+            chord: [
+                53,
+                57,
+                60,
+                64
+            ],
+            melody: [
+                69,
+                72,
+                74,
+                76,
+                79
+            ]
+        },
+        {
+            bass: 38,
+            chord: [
+                50,
+                57,
+                60,
+                64
+            ],
+            melody: [
+                69,
+                72,
+                74,
+                76,
+                77
+            ]
+        },
+        {
+            bass: 46,
+            chord: [
+                53,
+                57,
+                62,
+                65
+            ],
+            melody: [
+                69,
+                70,
+                74,
+                77,
+                79
+            ]
+        },
+        {
+            bass: 48,
+            chord: [
+                55,
+                58,
+                62,
+                65
+            ],
+            melody: [
+                67,
+                69,
+                72,
+                74,
+                76
+            ]
+        }, 
+    ],
+    [
+        // Am7 -> Dm9 -> Gm9 -> C9sus4
+        {
+            bass: 45,
+            chord: [
+                52,
+                55,
+                60,
+                64
+            ],
+            melody: [
+                67,
+                69,
+                72,
+                76,
+                79
+            ]
+        },
+        {
+            bass: 38,
+            chord: [
+                50,
+                57,
+                60,
+                64
+            ],
+            melody: [
+                69,
+                72,
+                74,
+                76,
+                77
+            ]
+        },
+        {
+            bass: 43,
+            chord: [
+                50,
+                53,
+                57,
+                62
+            ],
+            melody: [
+                67,
+                69,
+                70,
+                74,
+                77
+            ]
+        },
+        {
+            bass: 48,
+            chord: [
+                55,
+                58,
+                62,
+                64
+            ],
+            melody: [
+                67,
+                69,
+                72,
+                74,
+                79
+            ]
+        }, 
+    ], 
+];
+class AmbientPianoEngine {
+    constructor(ctx, destination){
+        this.ctx = ctx;
+        this.destination = destination;
+        this.isRunning = false;
+        this.timerId = null;
+        this.stepIndex = 0;
+        this.barIndex = 0;
+        this.progressionIndex = 0;
+        this.nextNoteTime = 0;
+        this.lastMelodyMidi = 72;
+        this.buildBus();
+    }
+    buildBus() {
+        const ctx = this.ctx;
+        this.inputGain = ctx.createGain();
+        this.inputGain.gain.value = 1.0;
+        // Dry path
+        this.dryGain = ctx.createGain();
+        this.dryGain.gain.value = 0.84;
+        this.inputGain.connect(this.dryGain);
+        this.dryGain.connect(this.destination);
+        // Soft warm stereo room delay (subtle ping-pong tail)
+        this.wetGain = ctx.createGain();
+        this.wetGain.gain.value = 0.26;
+        this.delayL = ctx.createDelay(1.0);
+        this.delayL.delayTime.value = 0.37;
+        this.delayR = ctx.createDelay(1.0);
+        this.delayR.delayTime.value = 0.52;
+        this.dampL = ctx.createBiquadFilter();
+        this.dampL.type = "lowpass";
+        this.dampL.frequency.value = 1450;
+        this.dampR = ctx.createBiquadFilter();
+        this.dampR.type = "lowpass";
+        this.dampR.frequency.value = 1300;
+        this.fbL = ctx.createGain();
+        this.fbL.gain.value = 0.34;
+        this.fbR = ctx.createGain();
+        this.fbR.gain.value = 0.34;
+        this.inputGain.connect(this.delayL);
+        this.delayL.connect(this.dampL);
+        this.dampL.connect(this.fbL);
+        this.fbL.connect(this.delayR);
+        this.delayR.connect(this.dampR);
+        this.dampR.connect(this.fbR);
+        this.fbR.connect(this.delayL);
+        if (typeof ctx.createStereoPanner === "function") {
+            this.panL = ctx.createStereoPanner();
+            this.panL.pan.value = -0.35;
+            this.panR = ctx.createStereoPanner();
+            this.panR.pan.value = 0.35;
+            this.dampL.connect(this.panL);
+            this.panL.connect(this.wetGain);
+            this.dampR.connect(this.panR);
+            this.panR.connect(this.wetGain);
+        } else {
+            this.dampL.connect(this.wetGain);
+            this.dampR.connect(this.wetGain);
+        }
+        this.wetGain.connect(this.destination);
+    }
+    start() {
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+        this.scheduleLoop();
+        this.timerId = window.setInterval(()=>this.scheduleLoop(), LOOKAHEAD_MS);
+    }
+    stop() {
+        this.isRunning = false;
+        if (this.timerId !== null) {
+            window.clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    }
+    scheduleLoop() {
+        if (!this.isRunning || this.ctx.state !== "running") return;
+        while(this.nextNoteTime < this.ctx.currentTime + SCHEDULE_AHEAD_SEC){
+            this.scheduleStep(this.nextNoteTime, this.stepIndex);
+            this.advanceStep();
+        }
+    }
+    advanceStep() {
+        this.nextNoteTime += STEP_SEC;
+        this.stepIndex += 1;
+        if (this.stepIndex >= STEPS_PER_BAR) {
+            this.stepIndex = 0;
+            this.barIndex += 1;
+            if (this.barIndex >= 4) {
+                this.barIndex = 0;
+                // Gently rotate between the two progressions
+                if (Math.random() < 0.65) this.progressionIndex = (this.progressionIndex + 1) % PROGRESSIONS.length;
+            }
+        }
+    }
+    scheduleStep(time, step) {
+        const bar = PROGRESSIONS[this.progressionIndex][this.barIndex];
+        // Step 0: Warm bass anchor + softly rolled electric piano chord
+        if (step === 0) {
+            this.playBassNote(time, bar.bass, BEAT_SEC * 3.7, 0.2);
+            bar.chord.forEach((midi, idx)=>{
+                const strumOffset = idx * (0.022 + Math.random() * 0.012);
+                const vel = 0.16 + Math.random() * 0.04;
+                const pan = -0.22 + idx * 0.15;
+                this.playPianoNote(time + strumOffset, midi, BEAT_SEC * 3.6, vel, pan);
+            });
+            return;
+        }
+        // Step 5 (beat 2.5): Occasional very soft mid-bar chord swell
+        if (step === 5 && Math.random() < 0.45) {
+            const upperChord = bar.chord.slice(1);
+            upperChord.forEach((midi, idx)=>{
+                const offset = idx * 0.018;
+                this.playPianoNote(time + offset, midi, BEAT_SEC * 1.45, 0.075 + Math.random() * 0.025, -0.1 + idx * 0.12);
+            });
+            return;
+        }
+        // Sparse delicate upper-register melody notes with breathing room
+        const melodyProb = step === 3 ? 0.48 : step === 6 ? 0.42 : step === 2 || step === 7 ? 0.24 : 0;
+        if (melodyProb > 0 && Math.random() < melodyProb) {
+            const midi = this.pickNextMelodyNote(bar.melody);
+            const dur = BEAT_SEC * (1.2 + Math.random() * 0.9);
+            const vel = 0.11 + Math.random() * 0.05;
+            const pan = (Math.random() - 0.5) * 0.45;
+            this.playPianoNote(time + Math.random() * 0.014, midi, dur, vel, pan);
+        }
+    }
+    pickNextMelodyNote(pool) {
+        // Prefer smooth stepwise motion near the previous melody note
+        const weighted = pool.map((note)=>{
+            const dist = Math.abs(note - this.lastMelodyMidi);
+            const weight = dist === 0 ? 0.35 : dist <= 3 ? 2.4 : dist <= 5 ? 1.5 : 0.7;
+            return {
+                note,
+                weight
+            };
+        });
+        const total = weighted.reduce((acc, item)=>acc + item.weight, 0);
+        let r = Math.random() * total;
+        for(let i = 0; i < weighted.length; i += 1){
+            r -= weighted[i].weight;
+            if (r <= 0) {
+                this.lastMelodyMidi = weighted[i].note;
+                return weighted[i].note;
+            }
+        }
+        this.lastMelodyMidi = pool[0];
+        return pool[0];
+    }
+    playPianoNote(time, midi, duration, velocity, pan = 0) {
+        const ctx = this.ctx;
+        const freq = midiToFreq(midi);
+        // Warm low-pass filter per voice (felt/Rhodes tone)
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1400 + velocity * 2600, time);
+        filter.frequency.exponentialRampToValueAtTime(720, time + duration);
+        filter.Q.value = 0.6;
+        const voiceGain = ctx.createGain();
+        voiceGain.gain.setValueAtTime(0.0001, time);
+        voiceGain.gain.linearRampToValueAtTime(velocity, time + 0.022);
+        voiceGain.gain.exponentialRampToValueAtTime(Math.max(0.001, velocity * 0.42), time + 0.48);
+        voiceGain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        // Fundamental sine
+        const osc1 = ctx.createOscillator();
+        osc1.type = "sine";
+        osc1.frequency.setValueAtTime(freq, time);
+        osc1.connect(filter);
+        // Gentle 2nd harmonic warmth
+        const osc2 = ctx.createOscillator();
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 2, time);
+        const osc2Gain = ctx.createGain();
+        osc2Gain.gain.setValueAtTime(0.16, time);
+        osc2Gain.gain.exponentialRampToValueAtTime(0.001, time + Math.min(duration * 0.55, 1.1));
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+        // Delicate Rhodes tine bell attack transient
+        const tine = ctx.createOscillator();
+        tine.type = "sine";
+        tine.frequency.setValueAtTime(freq * 4, time);
+        const tineGain = ctx.createGain();
+        tineGain.gain.setValueAtTime(0.042, time);
+        tineGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.14);
+        tine.connect(tineGain);
+        tineGain.connect(filter);
+        filter.connect(voiceGain);
+        if (typeof ctx.createStereoPanner === "function") {
+            const panner = ctx.createStereoPanner();
+            panner.pan.value = pan;
+            voiceGain.connect(panner);
+            panner.connect(this.inputGain);
+        } else voiceGain.connect(this.inputGain);
+        const stopAt = time + duration + 0.05;
+        osc1.start(time);
+        osc2.start(time);
+        tine.start(time);
+        osc1.stop(stopAt);
+        osc2.stop(stopAt);
+        tine.stop(time + 0.18);
+    }
+    playBassNote(time, midi, duration, velocity) {
+        const ctx = this.ctx;
+        const freq = midiToFreq(midi);
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, time);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 210;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.linearRampToValueAtTime(velocity, time + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.inputGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.05);
+    }
+    dispose() {
+        this.stop();
+        try {
+            this.inputGain?.disconnect();
+            this.dryGain?.disconnect();
+            this.wetGain?.disconnect();
+            this.delayL?.disconnect();
+            this.delayR?.disconnect();
+            this.dampL?.disconnect();
+            this.dampR?.disconnect();
+            this.fbL?.disconnect();
+            this.fbR?.disconnect();
+            this.panL?.disconnect();
+            this.panR?.disconnect();
+        } catch  {
+        // Ignore disconnect errors during teardown
+        }
+    }
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3"}],"EsTtH":[function(require,module,exports) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "SfxSynthesizer", ()=>SfxSynthesizer);
+/**
+ * Procedural Web Audio API sound effects synthesizer tailored specifically
+ * for the 3D AR Desk Portfolio interactions.
+ *
+ * Every sound uses clean gain envelopes and subtle pitch jitter to stay
+ * tactile, cohesive with the Cozy Studio + AR Visor theme, and easy on the ears.
+ */ const clamp = (val, min, max)=>Math.max(min, Math.min(max, val));
+class SfxSynthesizer {
+    constructor(ctx, destination){
+        this.ctx = ctx;
+        this.destination = destination;
+        this.noiseBuffer = this.createNoiseBuffer(1.0);
+        // Rate-limit timestamps (ms) to keep rapid hover/drawing silky and never spammy
+        this.lastHoverAt = 0;
+        this.lastDrawTickAt = 0;
+    }
+    createNoiseBuffer(durationSec) {
+        const sampleRate = this.ctx.sampleRate;
+        const length = Math.floor(sampleRate * durationSec);
+        const buffer = this.ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        // Soft pink-ish filtered white noise for warmer paper/switch textures
+        let b0 = 0;
+        let b1 = 0;
+        let b2 = 0;
+        for(let i = 0; i < length; i += 1){
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + white * 0.099046;
+            b1 = 0.963 * b1 + white * 0.2965164;
+            b2 = 0.57 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.18;
+        }
+        return buffer;
+    }
+    jitter(amount = 0.03) {
+        return 1 + (Math.random() * 2 - 1) * amount;
+    }
+    playTone({ type ="sine" , freqStart =440 , freqEnd =null , startOffset =0 , duration =0.12 , attack =0.006 , gain =0.16 , filterType =null , filterFreq =2400 , filterQ =1 ,  }) {
+        const ctx = this.ctx;
+        const now = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== null && freqEnd !== freqStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(gain, now + Math.min(attack, duration * 0.45));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        if (filterType) {
+            const filter = ctx.createBiquadFilter();
+            filter.type = filterType;
+            filter.frequency.setValueAtTime(filterFreq, now);
+            filter.Q.value = filterQ;
+            osc.connect(filter);
+            filter.connect(env);
+        } else osc.connect(env);
+        env.connect(this.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+    }
+    playNoise({ startOffset =0 , duration =0.15 , attack =0.01 , gain =0.15 , filterType ="bandpass" , freqStart =1200 , freqEnd =null , q =1.2 ,  }) {
+        const ctx = this.ctx;
+        const now = ctx.currentTime + startOffset;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== null && freqEnd !== freqStart) filter.frequency.exponentialRampToValueAtTime(Math.max(60, freqEnd), now + duration);
+        filter.Q.value = q;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(gain, now + Math.min(attack, duration * 0.45));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(this.destination);
+        const maxOffset = Math.max(0, this.noiseBuffer.duration - duration - 0.02);
+        const randomStart = Math.random() * maxOffset;
+        src.start(now, randomStart, duration + 0.02);
+    }
+    /* ========================================================================
+   * AR VISOR BOOT & HUD
+   * ======================================================================== */ playBootReveal() {
+        // Soft futuristic horizontal light-seam sweep + clean optical chime
+        this.playNoise({
+            duration: 0.42,
+            attack: 0.06,
+            gain: 0.14,
+            filterType: "bandpass",
+            freqStart: 420,
+            freqEnd: 2400,
+            q: 2.2
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 523.25,
+            freqEnd: 659.25,
+            startOffset: 0.04,
+            duration: 0.34,
+            attack: 0.02,
+            gain: 0.12
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: 1046.5,
+            startOffset: 0.12,
+            duration: 0.48,
+            attack: 0.015,
+            gain: 0.075,
+            filterType: "lowpass",
+            filterFreq: 2600
+        });
+    }
+    playHoverLock(variant = "default") {
+        const nowMs = performance.now();
+        if (nowMs - this.lastHoverAt < 75) return;
+        this.lastHoverAt = nowMs;
+        const baseFreq = variant === "holo" ? 1380 : variant === "action" ? 1120 : 1240;
+        const f = baseFreq * this.jitter(0.03);
+        this.playTone({
+            type: "sine",
+            freqStart: f,
+            freqEnd: f * 1.08,
+            duration: 0.036,
+            attack: 0.004,
+            gain: 0.048
+        });
+    }
+    playToggleOn() {
+        this.playTone({
+            type: "sine",
+            freqStart: 659.25,
+            duration: 0.09,
+            attack: 0.005,
+            gain: 0.11
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 880,
+            startOffset: 0.055,
+            duration: 0.14,
+            attack: 0.006,
+            gain: 0.1
+        });
+    }
+    /* ========================================================================
+   * DESK LAMP
+   * ======================================================================== */ playLampToggle(isOn) {
+        // Mechanical rocker switch click: crisp transient + subtle body knock
+        this.playNoise({
+            duration: 0.032,
+            attack: 0.002,
+            gain: 0.34,
+            filterType: "bandpass",
+            freqStart: isOn ? 2800 : 1950,
+            freqEnd: isOn ? 1600 : 1100,
+            q: 2.0
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: isOn ? 520 : 390,
+            freqEnd: isOn ? 220 : 165,
+            duration: 0.042,
+            attack: 0.002,
+            gain: 0.14
+        });
+        if (isOn) // Subtle warm filament bloom
+        this.playTone({
+            type: "sine",
+            freqStart: 320,
+            freqEnd: 480,
+            startOffset: 0.025,
+            duration: 0.11,
+            attack: 0.015,
+            gain: 0.045
+        });
+    }
+    /* ========================================================================
+   * NOTEBOOK & PROJECT BOOK (OPEN / CLOSE / 3D PAGE FLIP)
+   * ======================================================================== */ playBookOpen() {
+        // Soft hardcover paper rustle + gentle desk settle
+        this.playNoise({
+            duration: 0.24,
+            attack: 0.03,
+            gain: 0.22,
+            filterType: "bandpass",
+            freqStart: 680 * this.jitter(0.05),
+            freqEnd: 1750,
+            q: 1.1
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 155,
+            freqEnd: 88,
+            startOffset: 0.06,
+            duration: 0.13,
+            attack: 0.008,
+            gain: 0.11
+        });
+    }
+    playBookClose() {
+        // Soft low-passed cover shut thump + brief paper settle
+        this.playNoise({
+            duration: 0.14,
+            attack: 0.01,
+            gain: 0.18,
+            filterType: "lowpass",
+            freqStart: 1200,
+            freqEnd: 320,
+            q: 0.9
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 135,
+            freqEnd: 62,
+            startOffset: 0.02,
+            duration: 0.11,
+            attack: 0.004,
+            gain: 0.14
+        });
+    }
+    playPageFlip(direction = 1) {
+        // Cardstock page turning through air
+        const fStart = (direction >= 0 ? 920 : 1350) * this.jitter(0.06);
+        const fEnd = (direction >= 0 ? 2250 : 880) * this.jitter(0.06);
+        this.playNoise({
+            duration: 0.21,
+            attack: 0.028,
+            gain: 0.26,
+            filterType: "bandpass",
+            freqStart: fStart,
+            freqEnd: fEnd,
+            q: 1.35
+        });
+        this.playNoise({
+            startOffset: 0.11,
+            duration: 0.08,
+            attack: 0.008,
+            gain: 0.1,
+            filterType: "lowpass",
+            freqStart: 950,
+            freqEnd: 420,
+            q: 0.8
+        });
+    }
+    playPagePeek() {
+        // Soft short paper rub when pulling against first/last page boundary
+        this.playNoise({
+            duration: 0.085,
+            attack: 0.015,
+            gain: 0.13,
+            filterType: "bandpass",
+            freqStart: 1100 * this.jitter(0.05),
+            freqEnd: 780,
+            q: 1.4
+        });
+    }
+    /* ========================================================================
+   * CONTACT STAND & LINKS
+   * ======================================================================== */ playContactOpen() {
+        this.playTone({
+            type: "sine",
+            freqStart: 440,
+            freqEnd: 587.33,
+            duration: 0.14,
+            attack: 0.01,
+            gain: 0.1
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: 880,
+            startOffset: 0.04,
+            duration: 0.16,
+            attack: 0.01,
+            gain: 0.045,
+            filterType: "lowpass",
+            filterFreq: 2000
+        });
+    }
+    playCopySuccess() {
+        // Crisp ascending emerald confirmation chime (E5 -> B5)
+        this.playTone({
+            type: "sine",
+            freqStart: 659.25,
+            duration: 0.11,
+            attack: 0.006,
+            gain: 0.14
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 987.77,
+            startOffset: 0.07,
+            duration: 0.2,
+            attack: 0.008,
+            gain: 0.14
+        });
+    }
+    playLinkClick() {
+        const f = 780 * this.jitter(0.03);
+        this.playTone({
+            type: "sine",
+            freqStart: f,
+            freqEnd: f * 1.24,
+            duration: 0.065,
+            attack: 0.004,
+            gain: 0.11
+        });
+    }
+    /* ========================================================================
+   * AI SCREEN HOLOGRAMS (BLUEPRINT & MODULE CONFIG)
+   * ======================================================================== */ playHoloOpen() {
+        // Ethereal sci-fi hologram expansion swell
+        this.playNoise({
+            duration: 0.26,
+            attack: 0.04,
+            gain: 0.11,
+            filterType: "bandpass",
+            freqStart: 700,
+            freqEnd: 2600,
+            q: 2.5
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 392,
+            freqEnd: 587.33,
+            duration: 0.22,
+            attack: 0.02,
+            gain: 0.11
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 784,
+            freqEnd: 1174.66,
+            startOffset: 0.035,
+            duration: 0.24,
+            attack: 0.02,
+            gain: 0.06
+        });
+    }
+    playHoloClose() {
+        // Soft retracting hologram swoosh
+        this.playTone({
+            type: "sine",
+            freqStart: 587.33,
+            freqEnd: 349.23,
+            duration: 0.18,
+            attack: 0.01,
+            gain: 0.095
+        });
+        this.playNoise({
+            duration: 0.16,
+            attack: 0.015,
+            gain: 0.08,
+            filterType: "bandpass",
+            freqStart: 1900,
+            freqEnd: 580,
+            q: 2.0
+        });
+    }
+    playBlueprintSelect() {
+        // Confident dual-harmonic holographic lock-in
+        this.playTone({
+            type: "sine",
+            freqStart: 523.25,
+            duration: 0.12,
+            attack: 0.006,
+            gain: 0.14
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: 783.99,
+            startOffset: 0.065,
+            duration: 0.22,
+            attack: 0.008,
+            gain: 0.13,
+            filterType: "lowpass",
+            filterFreq: 2400
+        });
+    }
+    playModuleChange() {
+        // Tactile mechanical-digital snap click for live CAD module swap
+        const f = 920 * this.jitter(0.04);
+        this.playNoise({
+            duration: 0.024,
+            attack: 0.002,
+            gain: 0.18,
+            filterType: "bandpass",
+            freqStart: 2400,
+            freqEnd: 1500,
+            q: 2.4
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: f,
+            freqEnd: f * 1.18,
+            duration: 0.065,
+            attack: 0.004,
+            gain: 0.12,
+            filterType: "lowpass",
+            filterFreq: 2200
+        });
+    }
+    /* ========================================================================
+   * DOME BOT COMPANION ROBOT
+   * ======================================================================== */ playRobotModeOpen() {
+        // Friendly wake-up chirp when entering AR robot path mode
+        this.playTone({
+            type: "sine",
+            freqStart: 520,
+            freqEnd: 740,
+            duration: 0.09,
+            attack: 0.006,
+            gain: 0.12
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 740,
+            freqEnd: 940,
+            startOffset: 0.075,
+            duration: 0.1,
+            attack: 0.006,
+            gain: 0.11
+        });
+    }
+    playRobotDrawTick(ratio = 0) {
+        const nowMs = performance.now();
+        if (nowMs - this.lastDrawTickAt < 65) return;
+        this.lastDrawTickAt = nowMs;
+        const r = clamp(ratio, 0, 1);
+        const freq = (460 + r * 440) * this.jitter(0.02);
+        this.playTone({
+            type: "sine",
+            freqStart: freq,
+            freqEnd: freq * 1.06,
+            duration: 0.045,
+            attack: 0.004,
+            gain: 0.075
+        });
+    }
+    playRobotPathMax() {
+        // Gentle amber double-blip when path hits max length (2.6m)
+        this.playTone({
+            type: "triangle",
+            freqStart: 760,
+            duration: 0.065,
+            attack: 0.004,
+            gain: 0.12,
+            filterType: "lowpass",
+            filterFreq: 1800
+        });
+        this.playTone({
+            type: "triangle",
+            freqStart: 640,
+            startOffset: 0.08,
+            duration: 0.09,
+            attack: 0.004,
+            gain: 0.12,
+            filterType: "lowpass",
+            filterFreq: 1800
+        });
+    }
+    playRobotMood(mood = "normal") {
+        if (mood === "fun") {
+            // Cheerful happy companion chirp
+            this.playTone({
+                type: "sine",
+                freqStart: 620,
+                freqEnd: 880,
+                duration: 0.085,
+                attack: 0.005,
+                gain: 0.13
+            });
+            this.playTone({
+                type: "sine",
+                freqStart: 880,
+                freqEnd: 1240,
+                startOffset: 0.08,
+                duration: 0.11,
+                attack: 0.006,
+                gain: 0.13
+            });
+            this.playTone({
+                type: "sine",
+                freqStart: 1080,
+                freqEnd: 1380,
+                startOffset: 0.17,
+                duration: 0.13,
+                attack: 0.006,
+                gain: 0.11
+            });
+            return;
+        }
+        if (mood === "angry") {
+            // Cute irritated low-passed double buzz-chirp (rapid command < 20s)
+            this.playTone({
+                type: "sawtooth",
+                freqStart: 360,
+                freqEnd: 240,
+                duration: 0.11,
+                attack: 0.006,
+                gain: 0.11,
+                filterType: "lowpass",
+                filterFreq: 950
+            });
+            this.playTone({
+                type: "sawtooth",
+                freqStart: 310,
+                freqEnd: 190,
+                startOffset: 0.125,
+                duration: 0.14,
+                attack: 0.006,
+                gain: 0.12,
+                filterType: "lowpass",
+                filterFreq: 850
+            });
+            return;
+        }
+        // Normal calm dispatch confirmation
+        this.playTone({
+            type: "sine",
+            freqStart: 540,
+            freqEnd: 680,
+            duration: 0.09,
+            attack: 0.006,
+            gain: 0.12
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 680,
+            startOffset: 0.08,
+            duration: 0.12,
+            attack: 0.006,
+            gain: 0.1
+        });
+    }
+    playRobotReset() {
+        this.playTone({
+            type: "sine",
+            freqStart: 660,
+            freqEnd: 440,
+            duration: 0.13,
+            attack: 0.008,
+            gain: 0.1
+        });
+    }
+    /* ========================================================================
+   * AR VISOR POWER SWITCHOVER
+   * ======================================================================== */ playPowerSwitch() {
+        this.playTone({
+            type: "sine",
+            freqStart: 280,
+            freqEnd: 110,
+            duration: 0.36,
+            attack: 0.02,
+            gain: 0.12
+        });
+    }
+    playAcPowerOnline() {
+        this.playTone({
+            type: "sine",
+            freqStart: 440,
+            duration: 0.12,
+            attack: 0.008,
+            gain: 0.12
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 659.25,
+            startOffset: 0.08,
+            duration: 0.14,
+            attack: 0.008,
+            gain: 0.12
+        });
+        this.playTone({
+            type: "sine",
+            freqStart: 880,
+            startOffset: 0.16,
+            duration: 0.24,
+            attack: 0.01,
+            gain: 0.11
+        });
+    }
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"gkKU3"}]},["1xC6H","ShInH","8lqZg"], "8lqZg", "parcelRequire211b")
 
 //# sourceMappingURL=index.975ef6c8.js.map
